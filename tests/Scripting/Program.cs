@@ -14,8 +14,15 @@ static class Checks
         scaleProbe.spriteScale=.75f;Check(scaleProbe.spriteScale==.75f&&scaleProbe.physicsScale==.75f,"sprite assignment resynchronizes physics after override");
         scaleProbe.Scale(0.1);Check(Math.Abs(scaleProbe.spriteScale-0.1f)<.00001f&&scaleProbe.physicsScale==scaleProbe.spriteScale,"simple Scale accepts decimal literals and synchronizes physics");
         bool invalidSimpleScale=false;try{scaleProbe.Scale(double.NaN);}catch(ArgumentOutOfRangeException){invalidSimpleScale=true;}Check(invalidSimpleScale,"Scale rejects invalid sizes");
+        scaleProbe.Scale(20);Check(scaleProbe.spriteScale==20&&scaleProbe.physicsScale==20,"growth beyond former cap");
+        scaleProbe.Scale(-.2);Check(Math.Abs(scaleProbe.spriteScale-.8f)<.00001f&&scaleProbe.physicsScale==scaleProbe.spriteScale,"negative Scale reduces original size");
+        scaleProbe.Scale(-.5);Check(scaleProbe.spriteScale==.5f&&scaleProbe.physicsScale==.5f,"negative half size");
+        scaleProbe.Scale(-.95);Check(scaleProbe.spriteScale==.05f,"maximum reduction boundary");
+        scaleProbe.Scale(1.2);Check(scaleProbe.spriteScale==1.2f&&scaleProbe.physicsScale==1.2f,"positive Scale enlargement");
+        scaleProbe.Scale(-.2);Check(scaleProbe.spriteScale==.8f,"Scale remains absolute rather than cumulative");
+        foreach(var invalidSize in new[]{-1.0,-.96,0,double.NegativeInfinity,double.PositiveInfinity,double.MaxValue}){bool scaleRejected=false;try{scaleProbe.Scale(invalidSize);}catch(ArgumentOutOfRangeException){scaleRejected=true;}Check(scaleRejected&&scaleProbe.spriteScale==.8f&&scaleProbe.physicsScale==.8f,"invalid reduction is atomic");}
         scaleProbe.Scale(.75);
-        foreach(var bad in new[]{float.NaN,float.PositiveInfinity,0,-1,.01f,9}) {
+        foreach(var bad in new[]{float.NaN,float.PositiveInfinity,0,-1,.01f}) {
             bool visualRejected=false,physicsRejected=false;
             try{scaleProbe.spriteScale=bad;}catch(ArgumentOutOfRangeException){visualRejected=true;}
             try{scaleProbe.physicsScale=bad;}catch(ArgumentOutOfRangeException){physicsRejected=true;}

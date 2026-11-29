@@ -4,18 +4,20 @@ public abstract partial class EntityScript
     private float scale = 1;
     public float spriteScale {
         get => scale;
-        set { if (!float.IsFinite(value) || value < 0.05f || value > 8) throw new ArgumentOutOfRangeException(nameof(value), "Use a scale from 0.05 through 8."); scale = value; bodyScale = value; }
+        set { if (!float.IsFinite(value) || value < 0.05f) throw new ArgumentOutOfRangeException(nameof(value), "Use a finite scale of at least 0.05."); scale = value; bodyScale = value; }
     }
     private float bodyScale = 1;
     public float physicsScale {
         get => bodyScale;
-        set { if (!float.IsFinite(value) || value < 0.05f || value > 8) throw new ArgumentOutOfRangeException(nameof(value), "Use a physics scale from 0.05 through 8."); bodyScale = value; }
+        set { if (!float.IsFinite(value) || value < 0.05f) throw new ArgumentOutOfRangeException(nameof(value), "Use a finite physics scale of at least 0.05."); bodyScale = value; }
     }
     public void Scale(double size)
     {
-        if (!double.IsFinite(size) || size < 0.05 || size > 8)
-            throw new ArgumentOutOfRangeException(nameof(size), "Use a scale from 0.05 through 8.");
-        spriteScale = (float)size;
+        // Positive numbers are multipliers; negative numbers reduce original size.
+        double multiplier = size < 0 ? 1 + size : size;
+        if (!double.IsFinite(size) || multiplier < 0.05 - 1e-12 || multiplier > float.MaxValue)
+            throw new ArgumentOutOfRangeException(nameof(size), "Use a finite positive multiplier of at least 0.05 that fits a float, or a reduction from -0.95 up to zero (exclusive).");
+        spriteScale = (float)Math.Max(0.05, multiplier);
     }
     public void spriteSetScale(float scale) => spriteScale = scale;
     private float drawDepth;

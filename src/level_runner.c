@@ -122,8 +122,8 @@ static gboolean script_frame(GPtrArray *spawns,double dt,gboolean reset,const ch
             if(g_strv_length(names)>=9){Spawn *state=g_ptr_array_index(spawns,i);gsize size;guchar *decoded_name=g_base64_decode(names[8],&size);g_free(state->entity_request);state->entity_request=g_strndup((char*)decoded_name,size);g_free(decoded_name);}
             if(g_strv_length(names)>=10){char *end_alpha;double alpha=g_ascii_strtod(names[9],&end_alpha);if(end_alpha==names[9]||*end_alpha||!isfinite(alpha)||alpha<0||alpha>1)ok=FALSE;else{Spawn *state=g_ptr_array_index(spawns,i);state->sprite_alpha=(float)alpha;state->has_sprite_alpha=TRUE;}}
             if(g_strv_length(names)>=11){char *end_depth;double depth=g_ascii_strtod(names[10],&end_depth);if(end_depth==names[10]||*end_depth||!isfinite(depth)||fabs(depth)>FLT_MAX)ok=FALSE;else{Spawn *state=g_ptr_array_index(spawns,i);state->entity_depth=(float)depth;}}
-            if(g_strv_length(names)>=12){char *end_scale;double scale=g_ascii_strtod(names[11],&end_scale);if(end_scale==names[11]||*end_scale||!isfinite(scale)||scale<.05||scale>8)ok=FALSE;else{Spawn *state=g_ptr_array_index(spawns,i);state->sprite_scale=(float)scale;}}
-            if(g_strv_length(names)>=13){char *end_scale;double scale=g_ascii_strtod(names[12],&end_scale);if(end_scale==names[12]||*end_scale||!isfinite(scale)||scale<.05||scale>8)ok=FALSE;else{Spawn *state=g_ptr_array_index(spawns,i);state->physics_scale=(float)scale;}}
+            if(g_strv_length(names)>=12){char *end_scale;double scale=g_ascii_strtod(names[11],&end_scale);if(end_scale==names[11]||*end_scale||!isfinite(scale)||scale<.05||scale>FLT_MAX)ok=FALSE;else{Spawn *state=g_ptr_array_index(spawns,i);state->sprite_scale=(float)scale;}}
+            if(g_strv_length(names)>=13){char *end_scale;double scale=g_ascii_strtod(names[12],&end_scale);if(end_scale==names[12]||*end_scale||!isfinite(scale)||scale<.05||scale>FLT_MAX)ok=FALSE;else{Spawn *state=g_ptr_array_index(spawns,i);state->physics_scale=(float)scale;}}
             g_strfreev(names);
         }
         g_free(line);

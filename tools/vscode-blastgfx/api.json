@@ -1612,12 +1612,12 @@
     {
       "name": "spriteSetScale",
       "parameters": "float scale",
-      "help": "Resize sprite, collision mask and physics shape together. 1 = normal, 0.5 = half. Range 0.05\u20138."
+      "help": "Resize sprite and physics together. 1 = normal; positive multiplier at least 0.05. No fixed growth cap; mask memory limits apply."
     },
     {
       "name": "Scale",
       "parameters": "double size",
-      "help": "Resize this instance, including sprite, collision mask and physics body. 1 = normal, 0.1 = one tenth. Accepts decimal literals; range 0.05\u20138."
+      "help": "Resize sprite and physics. 1 = normal, 2 = double, -0.2 = 20% smaller. Positive multiplier at least 0.05 or reduction -0.95 to 0 exclusive. No fixed growth cap; native mask memory limits apply."
     }
   ],
   "properties": {
@@ -1655,7 +1655,7 @@
     "mouseWheelY": "Same vertical scroll delta as mouseWheel.",
     "spriteAlpha": "Current entity sprite opacity, 0\u20131 (read-only; use spriteSetAlpha).",
     "entityDepth": "Draw order: larger behind, smaller in front. Default 0; equal values keep creation order. Does not affect physics.",
-    "spriteScale": "Uniform instance size, 0.05\u20138. Default 1. Automatically resizes sprite, collision mask and physics shape.",
+    "spriteScale": "Uniform instance size, minimum 0.05. Default 1. Automatically resizes sprite, collision mask and physics shape. No fixed growth cap; native mask memory limits apply.",
     "physicsScale": "Collision-mask and physics shape size. Automatically follows each spriteScale assignment; may be explicitly overridden afterward."
   },
   "keys": [

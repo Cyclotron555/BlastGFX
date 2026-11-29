@@ -41,7 +41,7 @@ static CollisionMask collision_mask_build_config(GdkPixbuf *image,int ox,int oy,
 }
 /* Always resample the original mask, never a previously scaled copy. */
 static CollisionMask collision_mask_scaled(const CollisionMask *source,float scale){
- CollisionMask m={0};if(!source->bits||!isfinite(scale)||scale<.05f||scale>8)return m;
+ CollisionMask m={0};if(!source->bits||!isfinite(scale)||scale<.05f)return m;
  double w=ceil(source->width*(double)scale),h=ceil(source->height*(double)scale);
  if(w<1||h<1||w>8192||h>8192||w*h>16777216)return m;
  m.width=(int)w;m.height=(int)h;m.left=m.width;m.top=m.height;m.bits=g_malloc0((gsize)m.width*m.height);

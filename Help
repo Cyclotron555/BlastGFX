@@ -2039,7 +2039,7 @@ Instance size — spriteScale and spriteSetScale
 spriteSetScale(float scale) -> void
 spriteScale -> float (read/write, default 1)
 Resize this instance's picture, collision mask and physics shape uniformly: 1 = original, 0.5 = half, 2 = double.
-Use finite values from 0.05 through 8; invalid values throw.
+Use finite values of at least 0.05; invalid values throw.
 Example in Entity On Spawn: this.spriteScale = 0.5f;
 Equivalent command: this.spriteSetScale(0.5f);
 Physics size follows automatically behind the scenes; no second assignment is
@@ -2049,7 +2049,7 @@ and the instance's top-left position remain unchanged. This is not camera zoom.
 Physics size — physicsScale
 physicsScale -> float (read/write, default 1)
 Resize this instance's collision mask, mouse hit area and Box2D shape uniformly.
-Use finite values from 0.05 through 8. Invalid values throw. Each spriteScale
+Use finite values of at least 0.05. Invalid values throw. Each spriteScale
 assignment also sets physicsScale to the same value. For an advanced collision-
 only adjustment, assign physicsScale afterward. A later spriteScale assignment
 resynchronizes both sizes.
@@ -2072,12 +2072,25 @@ choose Static or Dynamic in the Entity settings if a physics body is required.
 
 Simple instance size — Scale
 Scale(double size) -> void
-Preferred simple size command. Resizes this instance's picture, collision mask
-and physics shape together. 1 = normal, 0.5 = half, 0.1 = one tenth, 2 = double.
-Example in Entity On Spawn: this.Scale(0.1);
+Resize this instance's sprite, collision mask and physics shape together.
+Positive size is an absolute multiplier: 1 = normal, 1.1 = 110%, 1.2 = 120%,
+2 = double. Positive fractional values still work: 0.5 = half, 0.1 = one tenth.
+Negative size means a reduction from original size: -0.2 = 20% smaller (80%),
+-0.5 = 50% smaller (half). The actual multiplier is 1 + size for negative input.
+Example in Entity On Spawn: this.Scale(-0.5);
 Random size example: this.Scale(RandomRange(50, 150) / 100.0);
-Decimal literals work without an f suffix. Accepts finite sizes from 0.05 to 8;
-invalid values throw before changing either size. Same timing, pixel-mask limits
-and physics behavior as spriteScale. Existing spriteScale, physicsScale and
-spriteSetScale remain compatible. Repeated calls set an absolute multiplier
-relative to the original asset, not a multiplier of the previous size.
+Decimal literals work without an f suffix. Positive input must be at least 0.05 and fit a finite float;
+negative input must be at least -0.95 and less than 0 (up to 95% smaller).
+Zero, non-finite values and values outside these ranges throw before changing
+either size. The minimum resulting scale is 5%; hiding is not a scaling action.
+Repeated calls always use the original size, so Scale(-0.2) twice still means 80%,
+not 64%. Negative values shrink; they do not mirror or flip the image.
+Timing, mask limits and physics behavior are the same as spriteScale. Existing
+spriteScale, physicsScale and spriteSetScale remain compatible and accept actual
+positive multipliers only; the negative-reduction shorthand belongs to Scale.
+
+Growth has no fixed multiplier cap: Scale(10) or Scale(20) are valid. Actual
+rendering and physics still have finite resource limits. In particular, scaled
+pixel collision masks retain the 8192-per-axis / 16,777,216-total-pixel limit,
+so excessive physics growth stops the preview with a clear error. Negative
+reduction values stop at -0.95, leaving 5% size; zero-size bodies are not allowed.
