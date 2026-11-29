@@ -2122,3 +2122,19 @@ that number; min > max throws. Available in Entity and Level events.
 Example: int lives = IRandomRange(1, 5);
 This explicitly replaces the old integer RandomRange spelling. Existing code
 that needs integer results must use IRandomRange. RandomRange is for decimals.
+
+Bouncing bodies — Entity Bounciness setting
+Edit Entity > Bounciness controls rebound from 0 (no bounce, default) to 1
+(fully elastic target). This is Box2D restitution, not a scripted movement loop.
+Use Dynamic physics and Solid collision for a falling ball. Equal-width/height
+Ellipse collision masks use a true Box2D circle; other masks keep their polygon
+shape. Bounciness survives sprite changes and resizing. Very slow contacts may
+settle instead of bouncing due to the physics restitution threshold. Bounce height
+also depends on contact speed, other bodies and solver behavior.
+The CollisionTest sample includes three blue ball instances. On Spawn uses:
+this.Scale(RandomRange(0.6, 1.2));
+this.SetVelocity(RandomRange(-60f, 60f), 0);
+Each starts with its own size and gentle horizontal motion. Bounciness is 0.85;
+gravity makes it fall, and physics rebounds it from the floor and solid objects.
+Mouse draggable is enabled: grab and release a ball to try it. No new gameplay
+command was added; Bounciness is saved as Entity resource configuration.

@@ -13,5 +13,9 @@ CreateEntity("strawberry_physics", 440, 120);
 CreateEntity("strawberry_physics", 850, 520);
 CreateEntity("strawberry_physics", 850, 20);
 
+CreateEntity("ball", 420, 30);
+CreateEntity("ball", 650, 160);
+CreateEntity("ball", 1000, 60);
+
     }
 }

@@ -553,7 +553,7 @@ static void create_resource(GtkWidget *button, gpointer data) {
     if (a->edit_path) g_key_file_load_from_file(file,a->edit_path,G_KEY_FILE_KEEP_COMMENTS,NULL);
     g_key_file_set_string(file,"Resource","Name",name);
     g_key_file_set_string(file,"Resource","Type",a->resource_type);
-    for (int row=0;row<18;row++) {
+    for (int row=0;row<19;row++) {
         GtkWidget *label=gtk_grid_get_child_at(GTK_GRID(a->resource_grid),0,row);
         GtkWidget *control=gtk_grid_get_child_at(GTK_GRID(a->resource_grid),1,row);
         if (!label || !control) continue;
@@ -1294,6 +1294,7 @@ static void new_resource(GtkWidget *item, gpointer data) {
         setting_row(GTK_GRID(grid),12,"Facing offset (degrees)",number(-360,360,1,0));
         setting_row(GTK_GRID(grid),13,"Mouse draggable",gtk_check_button_new());
         const char *mask_keys[]={"Mask left","Mask top","Mask right","Mask bottom"};for(int i=0;i<4;i++)setting_row(GTK_GRID(grid),14+i,mask_keys[i],number(0,8192,1,0));
+        setting_row(GTK_GRID(grid),18,"Bounciness",number(0,1,.05,0));
     } else if (g_str_equal(type,"Sprite")) {
         GtkWidget *sprite_picker=file_picker("Choose a sprite image");
         GtkFileFilter *sprite_filter=gtk_file_filter_new(); gtk_file_filter_set_name(sprite_filter,"Sprite images (PNG, WebP, GIF)");
@@ -1399,7 +1400,7 @@ static void select_project_item(GtkTreeSelection *selection, gpointer data) {
         gtk_label_set_text(GTK_LABEL(heading),heading_text); g_free(heading_text);
         GtkWidget *save=g_object_get_data(G_OBJECT(a->settings),"save-button");
         gtk_button_set_label(GTK_BUTTON(save),"Save Changes");
-        for (int row=0;row<18;row++) {
+        for (int row=0;row<19;row++) {
             GtkWidget *label=gtk_grid_get_child_at(GTK_GRID(a->resource_grid),0,row);
             GtkWidget *control=gtk_grid_get_child_at(GTK_GRID(a->resource_grid),1,row);
             if (!label || !control) continue;

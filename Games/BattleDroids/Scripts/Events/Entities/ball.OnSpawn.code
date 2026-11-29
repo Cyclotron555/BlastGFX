@@ -1,0 +1,2 @@
+this.Scale(RandomRange(0.6, 1.2));
+this.SetVelocity(RandomRange(-60f, 60f), 0);

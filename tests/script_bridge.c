@@ -59,6 +59,11 @@ int main(int argc,char **argv) {
     scaled.physics_scale=2;g_assert_true(apply_sprite_scale(scaled_world,&scaled));g_assert_cmpint(scaled.sprite.mask.width,==,20);near(b2Body_GetMass(scaled.body),original_mass*4);near(b2Body_GetPosition(scaled.body).x,2);near(b2Body_GetLinearVelocity(scaled.body).x,4);near(b2Body_GetLinearVelocity(scaled.body).y,5);
     scaled.physics_scale=.5f;g_assert_true(apply_sprite_scale(scaled_world,&scaled));g_assert_cmpint(scaled.sprite.mask.width,==,5);near(b2Body_GetMass(scaled.body),original_mass*.25f);
     scaled.physics_scale=1;g_assert_true(apply_sprite_scale(scaled_world,&scaled));g_assert_cmpint(scaled.sprite.mask.width,==,10);g_assert_cmpmem(scaled.sprite.mask.bits,100,scaled.sprite.original_mask.bits,100);
+    scaled.sprite.circle=TRUE;scaled.sprite.bounciness=.85f;scaled.physics_scale=1.5f;g_assert_true(apply_sprite_scale(scaled_world,&scaled));
+    b2ShapeId ball_shape;b2Body_GetShapes(scaled.body,&ball_shape,1);g_assert_cmpint(b2Shape_GetType(ball_shape),==,b2_circleShape);near(b2Shape_GetRestitution(ball_shape),.85f);
+    b2Body_SetTransform(scaled.body,(b2Vec2){0,0},b2Rot_identity);b2Body_SetLinearVelocity(scaled.body,(b2Vec2){0,0});b2World_SetGravity(scaled_world,(b2Vec2){0,9.81f});
+    b2BodyDef floor_def=b2DefaultBodyDef();floor_def.position=(b2Vec2){0,2};b2BodyId bounce_floor=b2CreateBody(scaled_world,&floor_def);b2Polygon floor_poly=b2MakeBox(3,.1f);b2CreatePolygonShape(bounce_floor,&sd,&floor_poly);
+    gboolean fell=FALSE,bounced=FALSE;for(int frame=0;frame<240;frame++){b2World_Step(scaled_world,1.0f/60,4);float vy=b2Body_GetLinearVelocity(scaled.body).y;if(vy>1)fell=TRUE;if(fell&&vy<-.5f){bounced=TRUE;break;}}g_assert_true(bounced);
     player_masks_free(&scaled.sprite);b2DestroyWorld(scaled_world);g_object_unref(scale_pixels);
     puts("PASS: native/C# startup, live movement, key release, focus reset and shutdown");
     return 0;

@@ -15,10 +15,16 @@
 #include <float.h>
 
 typedef struct { SDL_Texture *texture; float width,height; char *mode,*name; } Layer;
-typedef struct { CollisionMask mask,original_mask; float applied_scale; int draggable; int collision,physics,facing,down_row,left_row,right_row,up_row,gap_y,sheet_y,sheet_h; float facing_offset; SDL_Texture *texture; int frame_w,frame_h,start_x,start_y,gap,row,first,last; double fps; gboolean loop; } Player;
+typedef struct { CollisionMask mask,original_mask; float applied_scale; int draggable; int collision,physics,facing,down_row,left_row,right_row,up_row,gap_y,sheet_y,sheet_h; float bounciness;gboolean circle;float facing_offset; SDL_Texture *texture; int frame_w,frame_h,start_x,start_y,gap,row,first,last; double fps; gboolean loop; } Player;
 typedef struct { char *name; float x,y; gboolean scripted,destroyed; gchar *entity_request,*sprite_request,*active_sprite,*background_request,*active_background; double animation; GKeyFile *facing_settings; gchar *facing_path; float sprite_scale,physics_scale;float entity_depth,sprite_alpha;gboolean has_sprite_alpha;float heading,facing_heading; gboolean path_facing,has_facing; int selected_row,selected_first,selected_last,active_row,active_first,active_last; int facing_override; float old_x,old_y; b2BodyId body; Player sprite; } Spawn;
 typedef struct {Spawn *spawn;guint index;} DrawEntry;
 static int draw_entry_compare(const void *a,const void *b){const DrawEntry *x=a,*y=b;if(x->spawn->entity_depth>y->spawn->entity_depth)return -1;if(x->spawn->entity_depth<y->spawn->entity_depth)return 1;return (x->index>y->index)-(x->index<y->index);}
+static b2ShapeId player_shape_create(b2BodyId body,const Player *p){
+ b2ShapeDef sd=b2DefaultShapeDef();sd.isSensor=p->collision==2;sd.material.restitution=p->bounciness;
+ const CollisionMask *m=&p->mask;
+ if(p->circle && m->right-m->left==m->bottom-m->top){b2Circle circle={{(m->left+m->right)/200.0f,(m->top+m->bottom)/200.0f},(m->right-m->left)/200.0f};return b2CreateCircleShape(body,&sd,&circle);}
+ b2Polygon polygon=mask_physics_polygon(m);return b2CreatePolygonShape(body,&sd,&polygon);
+}
 static void player_masks_free(Player *p){collision_mask_free(&p->mask);collision_mask_free(&p->original_mask);}
 static void spawn_free(gpointer data) { Spawn *s=data; g_free(s->facing_path);if(s->facing_settings)g_key_file_unref(s->facing_settings); if(s->sprite.texture) SDL_DestroyTexture(s->sprite.texture); player_masks_free(&s->sprite); g_free(s->entity_request);g_free(s->sprite_request);g_free(s->active_sprite);g_free(s->background_request);g_free(s->active_background); g_free(s->name); g_free(s); }
 /* A persistent C# host owns Entity instances; the native loop supplies input. */
@@ -214,6 +220,8 @@ static Player load_player_sprite_selected(SDL_Renderer *renderer,const char *pro
     if(entity) {
         char *c=g_key_file_get_string(entity,"Settings","Collision",NULL),*ph=g_key_file_get_string(entity,"Settings","Physics",NULL);
         p.collision=g_strcmp0(c,"Solid")==0 ? 1 : g_strcmp0(c,"Trigger")==0 ? 2 : 0;
+        double bounce=g_key_file_get_double(entity,"Settings","Bounciness",NULL);p.bounciness=isfinite(bounce)?CLAMP(bounce,0,1):0;
+        gchar *mask_kind=g_key_file_get_string(entity,"Settings","Collision mask",NULL);p.circle=g_strcmp0(mask_kind,"Ellipse")==0;g_free(mask_kind);
         p.draggable=g_key_file_get_boolean(entity,"Settings","Mouse draggable",NULL);
         p.physics=g_strcmp0(ph,"Dynamic")==0 ? 2 : g_strcmp0(ph,"Static")==0 ? 1 : 0;
         gchar *facing=g_key_file_get_string(entity,"Settings","Path facing",NULL);
@@ -269,7 +277,7 @@ static void apply_entity_change(SDL_Renderer *renderer,const char *project,b2Wor
     if(!s->entity_request||!strcmp(s->entity_request,s->name))return;
     Player next=load_player(renderer,project,s->entity_request);b2Vec2 velocity={0};if(B2_IS_NON_NULL(s->body)){velocity=b2Body_GetLinearVelocity(s->body);b2DestroyBody(s->body);s->body=b2_nullBodyId;}
     if(s->sprite.texture)SDL_DestroyTexture(s->sprite.texture);player_masks_free(&s->sprite);s->sprite=next;g_free(s->name);s->name=g_strdup(s->entity_request);g_clear_pointer(&s->active_sprite,g_free);s->active_row=s->active_first=s->active_last=0;s->animation=0;s->has_facing=FALSE;
-    if(next.physics && next.mask.bits&&next.mask.right>next.mask.left){b2BodyDef bd=b2DefaultBodyDef();bd.type=next.physics==2?b2_dynamicBody:b2_staticBody;bd.fixedRotation=true;bd.isBullet=next.physics==2;bd.position=(b2Vec2){s->x/100,s->y/100};bd.linearVelocity=velocity;s->body=b2CreateBody(world,&bd);b2Polygon polygon=mask_physics_polygon(&next.mask);b2ShapeDef sd=b2DefaultShapeDef();sd.isSensor=next.collision==2;b2CreatePolygonShape(s->body,&sd,&polygon);}
+    if(next.physics && next.mask.bits&&next.mask.right>next.mask.left){b2BodyDef bd=b2DefaultBodyDef();bd.type=next.physics==2?b2_dynamicBody:b2_staticBody;bd.fixedRotation=true;bd.isBullet=next.physics==2;bd.position=(b2Vec2){s->x/100,s->y/100};bd.linearVelocity=velocity;s->body=b2CreateBody(world,&bd);player_shape_create(s->body,&s->sprite);}
 }
 static void apply_sprite_change(SDL_Renderer *renderer,const char *project,b2WorldId world,Spawn *s) {
     if(!s->sprite_request || !*s->sprite_request || (g_strcmp0(s->sprite_request,s->active_sprite)==0 && s->selected_row==s->active_row && s->selected_first==s->active_first && s->selected_last==s->active_last)) return;
@@ -282,7 +290,7 @@ static void apply_sprite_change(SDL_Renderer *renderer,const char *project,b2Wor
         b2Vec2 velocity=b2Body_GetLinearVelocity(s->body);b2DestroyBody(s->body);s->body=b2_nullBodyId;
         if(next.mask.bits && next.mask.right>next.mask.left) {
             b2BodyDef bd=b2DefaultBodyDef();bd.type=next.physics==2 ? b2_dynamicBody : b2_staticBody;bd.fixedRotation=true;bd.isBullet=next.physics==2;bd.position=(b2Vec2){s->x/100,s->y/100};bd.linearVelocity=velocity;
-            s->body=b2CreateBody(world,&bd);b2Polygon polygon=mask_physics_polygon(&next.mask);b2ShapeDef sd=b2DefaultShapeDef();sd.isSensor=next.collision==2;b2CreatePolygonShape(s->body,&sd,&polygon);
+            s->body=b2CreateBody(world,&bd);player_shape_create(s->body,&s->sprite);
         }
     }
 }
@@ -297,7 +305,7 @@ static gboolean apply_sprite_scale(b2WorldId world,Spawn *s){
  p->mask=next;p->applied_scale=scale;
  if(B2_IS_NON_NULL(s->body)){
  b2Vec2 velocity=b2Body_GetLinearVelocity(s->body);int count=b2Body_GetShapeCount(s->body);b2ShapeId *shapes=g_new(b2ShapeId,count);count=b2Body_GetShapes(s->body,shapes,count);for(int i=0;i<count;i++)b2DestroyShape(shapes[i],true);g_free(shapes);
- if(next.right>next.left){b2Polygon polygon=mask_physics_polygon(&next);b2ShapeDef sd=b2DefaultShapeDef();sd.isSensor=p->collision==2;b2CreatePolygonShape(s->body,&sd,&polygon);}b2Body_SetLinearVelocity(s->body,velocity);}
+ if(next.right>next.left){player_shape_create(s->body,p);}b2Body_SetLinearVelocity(s->body,velocity);}
  return TRUE;
 }
 static void apply_background_change(SDL_Renderer *renderer,const char *project,Spawn *s,Layer **layers,int *loaded) {
@@ -426,9 +434,7 @@ int main(int argc,char **argv) {
         Spawn *s=g_ptr_array_index(spawns,i); CollisionMask *m=&s->sprite.mask;
         if(!s->sprite.physics || !m->bits || m->right<=m->left) continue;
         b2BodyDef bd=b2DefaultBodyDef();bd.type=s->sprite.physics==2 ? b2_dynamicBody : b2_staticBody;bd.fixedRotation=true;bd.isBullet=s->sprite.physics==2;bd.position=(b2Vec2){s->x/100,s->y/100};
-        s->body=b2CreateBody(physics_world,&bd);b2Polygon polygon=mask_physics_polygon(m);
-        b2ShapeDef sd=b2DefaultShapeDef();sd.isSensor=s->sprite.collision==2;
-        b2CreatePolygonShape(s->body,&sd,&polygon);
+        s->body=b2CreateBody(physics_world,&bd);player_shape_create(s->body,&s->sprite);
     }
     if(physics_floor) {
         b2BodyDef bd=b2DefaultBodyDef();bd.position=(b2Vec2){width/200.0f,(height-12)/100.0f};
