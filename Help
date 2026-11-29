@@ -1999,3 +1999,7 @@ The polygon must remain convex and cannot cross itself; invalid moves are ignore
 The edited polygon determines the pixel collision mask and the Box2D polygon;
 collinear points may be merged by Box2D without changing its outline. Bounds
 fields apply to Alpha/Rectangle/Ellipse; Polygon uses its own vertices.
+
+Edit Entity scrolling: use the mouse wheel over the settings or collision canvas
+to scroll the settings panel. Wheel input over a setting scrolls the panel rather
+than changing its value. Ctrl+wheel over the canvas zooms the sprite.
