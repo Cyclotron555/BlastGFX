@@ -8,6 +8,29 @@
 #include "game_settings.h"
 #include "collision_physics.h"
 
+/* Handle wheel input before nested controls consume it. */
+static gboolean workspace_scroll(GtkEventControllerScroll *controller, double dx, double dy, gpointer data) {
+    (void)controller; (void)dx; GtkWidget *widget=GTK_WIDGET(data);
+    GtkWidget *target=g_object_get_data(G_OBJECT(widget),"wheel-target");
+    if(target)widget=target;
+    GdkModifierType modifiers=0; gtk_get_current_event_state(&modifiers);
+    if ((modifiers & (GDK_CONTROL_MASK|GDK_SHIFT_MASK)) || fabs(dy)<0.001) return FALSE;
+    GtkAdjustment *adjustment=gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(widget));
+    double low=gtk_adjustment_get_lower(adjustment);
+    double max=MAX(low,gtk_adjustment_get_upper(adjustment)-gtk_adjustment_get_page_size(adjustment));
+    if (max<=low) return FALSE;
+    double value=gtk_adjustment_get_value(adjustment)+dy*48.0;
+    gtk_adjustment_set_value(adjustment,CLAMP(value,low,max));
+    return TRUE;
+}
+static GtkWidget *editor_scroll_new(void){
+ GtkWidget *scroll=gtk_scrolled_window_new(NULL,NULL);
+ GtkEventController *wheel=gtk_event_controller_scroll_new(scroll,GTK_EVENT_CONTROLLER_SCROLL_VERTICAL);
+ gtk_event_controller_set_propagation_phase(wheel,GTK_PHASE_CAPTURE);
+ g_signal_connect(wheel,"scroll",G_CALLBACK(workspace_scroll),scroll);
+ g_object_set_data_full(G_OBJECT(scroll),"scroll-controller",wheel,g_object_unref);
+ return scroll;
+}
 typedef struct {
     GtkWidget *window, *status, *heading, *detail, *tree, *start, *workspace_stack, *settings;
     GtkCssProvider *css;
@@ -984,7 +1007,7 @@ static void sprite_editor_ui(GtkWidget *box,GtkWidget *grid,GtkWidget *scroll) {
     const char *zoom_actions[]={"−","+","Fit","100%"};for(guint i=0;i<G_N_ELEMENTS(zoom_actions);i++){GtkWidget *button=gtk_button_new_with_label(zoom_actions[i]);g_object_set_data(G_OBJECT(button),"zoom-action",(gpointer)zoom_actions[i]);g_signal_connect(button,"clicked",G_CALLBACK(sprite_zoom_clicked),s);gtk_box_pack_start(GTK_BOX(bar),button,FALSE,FALSE,0);}s->zoom_label=gtk_label_new("Fit");gtk_box_pack_end(GTK_BOX(bar),s->zoom_label,FALSE,FALSE,4);
     s->sheet=gtk_drawing_area_new();gtk_widget_set_size_request(s->sheet,220,280);gtk_widget_set_hexpand(s->sheet,TRUE);gtk_widget_set_vexpand(s->sheet,TRUE);gtk_box_pack_start(GTK_BOX(canvas),s->sheet,TRUE,TRUE,0);gtk_widget_add_events(s->sheet,GDK_BUTTON_PRESS_MASK|GDK_BUTTON_RELEASE_MASK|GDK_POINTER_MOTION_MASK|GDK_SCROLL_MASK|GDK_SMOOTH_SCROLL_MASK);g_signal_connect(s->sheet,"button-press-event",G_CALLBACK(sprite_canvas_button),s);g_signal_connect(s->sheet,"button-release-event",G_CALLBACK(sprite_canvas_button),s);g_signal_connect(s->sheet,"motion-notify-event",G_CALLBACK(sprite_canvas_motion),s);g_signal_connect(s->sheet,"scroll-event",G_CALLBACK(sprite_canvas_scroll),s);
     GtkWidget *bottom=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,8);gtk_box_pack_start(GTK_BOX(canvas),bottom,FALSE,FALSE,0);GtkWidget *detect=gtk_button_new_with_label("Detect Frames");gtk_box_pack_start(GTK_BOX(bottom),detect,FALSE,FALSE,0);g_signal_connect(detect,"clicked",G_CALLBACK(sprite_detect),s);s->message=gtk_label_new("No image selected.");gtk_widget_set_hexpand(s->message,TRUE);gtk_widget_set_halign(s->message,GTK_ALIGN_START);gtk_label_set_ellipsize(GTK_LABEL(s->message),PANGO_ELLIPSIZE_END);gtk_box_pack_start(GTK_BOX(bottom),s->message,TRUE,TRUE,0);
-    GtkWidget *side_scroll=gtk_scrolled_window_new(NULL,NULL);gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(side_scroll),GTK_POLICY_NEVER,GTK_POLICY_AUTOMATIC);gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(side_scroll),TRUE);gtk_widget_set_size_request(side_scroll,288,-1);gtk_box_pack_start(GTK_BOX(body),side_scroll,FALSE,TRUE,0);GtkWidget *side=gtk_box_new(GTK_ORIENTATION_VERTICAL,10);gtk_widget_set_margin_end(side,8);gtk_container_add(GTK_CONTAINER(side_scroll),side);
+    GtkWidget *side_scroll=editor_scroll_new();g_object_set_data(G_OBJECT(scroll),"wheel-target",side_scroll);gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(side_scroll),GTK_POLICY_NEVER,GTK_POLICY_AUTOMATIC);gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(side_scroll),TRUE);gtk_widget_set_size_request(side_scroll,288,-1);gtk_box_pack_start(GTK_BOX(body),side_scroll,FALSE,TRUE,0);GtkWidget *side=gtk_box_new(GTK_ORIENTATION_VERTICAL,10);gtk_widget_set_margin_end(side,8);gtk_container_add(GTK_CONTAINER(side_scroll),side);
     GtkWidget *preview_title=gtk_label_new("ANIMATION");gtk_style_context_add_class(gtk_widget_get_style_context(preview_title),"heading");gtk_box_pack_start(GTK_BOX(side),preview_title,FALSE,FALSE,0);s->preview=gtk_drawing_area_new();gtk_widget_set_size_request(s->preview,220,160);gtk_box_pack_start(GTK_BOX(side),s->preview,FALSE,FALSE,0);s->play_button=gtk_button_new_with_label("Play");gtk_box_pack_start(GTK_BOX(side),s->play_button,FALSE,FALSE,0);
     g_object_ref(grid);gtk_container_remove(GTK_CONTAINER(gtk_widget_get_parent(grid)),grid);gtk_grid_set_row_spacing(GTK_GRID(grid),7);gtk_grid_set_column_spacing(GTK_GRID(grid),10);gtk_box_pack_start(GTK_BOX(side),grid,FALSE,FALSE,0);g_object_unref(grid);
     for(int row=0;row<12;row++){GtkWidget *label=gtk_grid_get_child_at(GTK_GRID(grid),0,row),*control=gtk_grid_get_child_at(GTK_GRID(grid),1,row);if(label){gtk_label_set_line_wrap(GTK_LABEL(label),TRUE);gtk_label_set_max_width_chars(GTK_LABEL(label),16);}if(control){gtk_widget_set_hexpand(control,FALSE);gtk_widget_set_halign(control,GTK_ALIGN_END);if(GTK_IS_SPIN_BUTTON(control)){gtk_entry_set_width_chars(GTK_ENTRY(control),5);gtk_entry_set_max_width_chars(GTK_ENTRY(control),6);}else if(GTK_IS_FILE_CHOOSER_BUTTON(control))gtk_file_chooser_button_set_width_chars(GTK_FILE_CHOOSER_BUTTON(control),12);}}
@@ -999,21 +1022,6 @@ static void sprite_editor_ui(GtkWidget *box,GtkWidget *grid,GtkWidget *scroll) {
     g_object_set_data_full(G_OBJECT(scroll),"sprite-editor",s,sprite_free);
 }
 
-/* Handle wheel input before nested controls consume it. */
-static gboolean workspace_scroll(GtkEventControllerScroll *controller, double dx, double dy, gpointer data) {
-    (void)controller; (void)dx; GtkWidget *widget=GTK_WIDGET(data);
-    GtkWidget *target=g_object_get_data(G_OBJECT(widget),"wheel-target");
-    if(target)widget=target;
-    GdkModifierType modifiers=0; gtk_get_current_event_state(&modifiers);
-    if ((modifiers & (GDK_CONTROL_MASK|GDK_SHIFT_MASK)) || fabs(dy)<0.001) return FALSE;
-    GtkAdjustment *adjustment=gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(widget));
-    double low=gtk_adjustment_get_lower(adjustment);
-    double max=MAX(low,gtk_adjustment_get_upper(adjustment)-gtk_adjustment_get_page_size(adjustment));
-    if (max<=low) return FALSE;
-    double value=gtk_adjustment_get_value(adjustment)+dy*(target?48.0:480.0);
-    gtk_adjustment_set_value(adjustment,CLAMP(value,low,max));
-    return TRUE;
-}
 typedef struct {
     GtkWidget *chooser,*transparency,*preview,*message,*display;
     cairo_surface_t *surface;
@@ -1224,13 +1232,9 @@ static void new_resource(GtkWidget *item, gpointer data) {
     a->level_preview=NULL;
     if (a->settings) { gtk_widget_destroy(a->settings); a->settings=NULL; }
     g_clear_pointer(&a->edit_path,g_free);
-    GtkWidget *scroll=gtk_scrolled_window_new(NULL,NULL);
+    GtkWidget *scroll=editor_scroll_new();
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),GTK_POLICY_NEVER,GTK_POLICY_AUTOMATIC);
     gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(scroll),TRUE);
-    GtkEventController *wheel=gtk_event_controller_scroll_new(scroll,GTK_EVENT_CONTROLLER_SCROLL_VERTICAL);
-    gtk_event_controller_set_propagation_phase(wheel,GTK_PHASE_CAPTURE);
-    g_signal_connect(wheel,"scroll",G_CALLBACK(workspace_scroll),scroll);
-    g_object_set_data_full(G_OBJECT(scroll),"scroll-controller",wheel,g_object_unref);
     gtk_widget_set_hexpand(scroll,TRUE); gtk_widget_set_vexpand(scroll,TRUE);
     gtk_style_context_add_class(gtk_widget_get_style_context(scroll),"settings-view");
     a->settings=scroll;
@@ -1600,6 +1604,12 @@ static void editor_destroyed(GtkWidget *window,gpointer data) {
     if(a && a->runner) g_subprocess_force_exit(a->runner);
     g_object_set_data(G_OBJECT(window),"blastgfx-app",NULL); gtk_main_quit();
 }
+static void open_help(GtkWidget *widget,gpointer data){
+ (void)widget;App *app=data;gchar *path=g_build_filename(BlastGFX_PROJECT_ROOT,"docs","help","index.html",NULL);
+ if(!g_file_test(path,G_FILE_TEST_IS_REGULAR)){g_free(path);path=g_build_filename(BlastGFX_PROJECT_ROOT,"Help",NULL);}
+ gchar *uri=g_filename_to_uri(path,NULL,NULL);GError *error=NULL;
+ if(!uri||!gtk_show_uri_on_window(GTK_WINDOW(app->window),uri,GDK_CURRENT_TIME,&error)){error_dialog(app,error?error->message:"Could not open the help manual.");g_clear_error(&error);}g_free(uri);g_free(path);
+}
 int main(int argc,char **argv) {
     g_set_prgname("blastgfx");g_set_application_name("BlastGFX Engine");gdk_set_program_class("BlastGFX");
     gdk_set_allowed_backends("x11");
@@ -1623,6 +1633,7 @@ int main(int argc,char **argv) {
         else if(i==1) menu_item(menu,"Settings...",G_CALLBACK(editor_settings_dialog),&app);
         else if(i==4) { menu_item(menu,"Run Level",G_CALLBACK(run_level),&app); menu_item(menu,"Game Settings...",G_CALLBACK(game_settings_dialog),&app); menu_item(menu,"Multiplayer...",G_CALLBACK(multiplayer_dialog),&app); }
         else if(i==5) menu_item(menu,"Open Code",G_CALLBACK(open_code),&app);
+        else if(i==6) menu_item(menu,"User Manual",G_CALLBACK(open_help),&app);
         else menu_item(menu,"Coming soon",NULL,&app);
     }
     GtkWidget *toolbar=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,6); gtk_container_set_border_width(GTK_CONTAINER(toolbar),8);
@@ -1647,7 +1658,7 @@ int main(int argc,char **argv) {
     gtk_widget_add_events(app.tree,GDK_BUTTON_PRESS_MASK);g_signal_connect(app.tree,"button-press-event",G_CALLBACK(project_context_click),&app);g_signal_connect(app.tree,"popup-menu",G_CALLBACK(project_context_keyboard),&app);
     GtkCellRenderer *cell=gtk_cell_renderer_text_new();GtkTreeViewColumn *project_column=gtk_tree_view_column_new();gtk_tree_view_column_pack_start(project_column,cell,TRUE);gtk_tree_view_column_set_cell_data_func(project_column,cell,project_tree_cell,&app,NULL);gtk_tree_view_append_column(GTK_TREE_VIEW(app.tree),project_column);
     gtk_tree_view_set_level_indentation(GTK_TREE_VIEW(app.tree),12);gtk_tree_view_set_show_expanders(GTK_TREE_VIEW(app.tree),TRUE);
-    GtkWidget *project_scroll=gtk_scrolled_window_new(NULL,NULL);gtk_style_context_add_class(gtk_widget_get_style_context(project_scroll),"project-browser");gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(project_scroll),TRUE);gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(project_scroll),GTK_POLICY_AUTOMATIC,GTK_POLICY_AUTOMATIC);gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(project_scroll),GTK_SHADOW_NONE);gtk_container_add(GTK_CONTAINER(project_scroll),app.tree);gtk_box_pack_start(GTK_BOX(sidebar),project_scroll,TRUE,TRUE,0);
+    GtkWidget *project_scroll=editor_scroll_new();gtk_style_context_add_class(gtk_widget_get_style_context(project_scroll),"project-browser");gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(project_scroll),TRUE);gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(project_scroll),GTK_POLICY_AUTOMATIC,GTK_POLICY_AUTOMATIC);gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(project_scroll),GTK_SHADOW_NONE);gtk_container_add(GTK_CONTAINER(project_scroll),app.tree);gtk_box_pack_start(GTK_BOX(sidebar),project_scroll,TRUE,TRUE,0);
     gtk_box_pack_start(GTK_BOX(body),gtk_separator_new(GTK_ORIENTATION_VERTICAL),FALSE,FALSE,0);
     GtkWidget *workspace=gtk_box_new(GTK_ORIENTATION_VERTICAL,0); gtk_style_context_add_class(gtk_widget_get_style_context(workspace),"workspace"); gtk_box_pack_start(GTK_BOX(body),workspace,TRUE,TRUE,0);
     GtkWidget *tabs=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,0); gtk_container_set_border_width(GTK_CONTAINER(tabs),12);

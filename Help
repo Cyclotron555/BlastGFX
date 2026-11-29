@@ -1,5 +1,5 @@
 BlastGFX ENGINE — HELP
-Last updated: 2026-11-28
+Last updated: 2026-11-29
 
 This is the engine's main help file. New commands, properties and events must
 be documented here as they are implemented. Examples describe working features;
@@ -1971,7 +1971,7 @@ keep their existing behavior. Display zoom/pan do not change saved frame sizes.
 
 Entity collision-mask workbench
 The selected sprite is shown large in the center with its collision mask overlay.
-Properties and event Add Code controls are compact on the right. Choose Alpha,
+Properties and event Add Code controls are compact on the left. Choose Alpha,
 Rectangle or Ellipse in Collision mask. Alpha follows pixels with alpha >= 128;
 Rectangle fills the mask bounds; Ellipse fits an ellipse within the bounds.
 Drag a corner handle to resize mask bounds; drag inside the bounds to move them.
@@ -2006,3 +2006,24 @@ than changing its value. Ctrl+wheel over the canvas zooms the sprite.
 
 Entity wheel routing: the outer workspace capture handler forwards scrolling to
 the Entity settings pane before nested controls consume the wheel event.
+
+Shared editor scrolling
+Sprite settings, Entity settings, ordinary resource forms, the project browser,
+the Path point list and the multiplayer Friends list share the same wheel
+handling. Scroll over a panel to move its contents, including over controls.
+Sprite and Entity canvases forward ordinary wheel input to their settings pane;
+Ctrl+wheel retains canvas zoom. Dragging scrollbar thumbs remains supported.
+
+Illustrated offline manual
+Help > User Manual opens the bundled HTML manual in the default browser.
+It contains illustrated Sprite and Entity mask examples and an offline search
+that works without a server. Help remains canonical; Commands.txt is signatures
+only. After either changes, run python3 tools/manual/build.py to regenerate the
+MkDocs pages and docs/help. Rebuilding requires uv and MkDocs; reading does not.
+Illustrated guides are added gradually after checking them against the editor.
+
+On Spawn and Game Loop teaching guide
+The illustrated manual explains instance setup, per-update execution order,
+keyboard transitions, velocity units and DeltaTime, local-variable scope,
+and named timers with line-by-line examples. On Spawn is the editor setup event
+(mapped internally to OnCreate), not a user-written C# constructor declaration.

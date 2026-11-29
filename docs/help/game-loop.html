@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        
+        
+        
+        <link rel="shortcut icon" href="img/favicon.ico">
+        <title>On Spawn and Game Loop - BlastGFX Help</title>
+        <link href="css/bootstrap.min.css" rel="stylesheet">
+        <link href="css/fontawesome.min.css" rel="stylesheet">
+        <link href="css/brands.min.css" rel="stylesheet">
+        <link href="css/solid.min.css" rel="stylesheet">
+        <link href="css/v4-font-face.min.css" rel="stylesheet">
+        <link href="css/base.css" rel="stylesheet">
+        <link id="hljs-light" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" disabled>
+        <link id="hljs-dark" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github-dark.min.css" >
+        <link href="manual.css" rel="stylesheet">
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script>hljs.highlightAll();</script> 
+    </head>
+
+    <body>
+        <div class="navbar fixed-top navbar-expand-lg navbar-dark bg-primary">
+            <div class="container">
+                <a class="navbar-brand" href="index.html">BlastGFX Help</a>
+                <!-- Expander button -->
+                <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar-collapse" aria-controls="navbar-collapse" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <!-- Expanded navigation -->
+                <div id="navbar-collapse" class="navbar-collapse collapse">
+                        <!-- Main navigation -->
+                        <ul class="nav navbar-nav">
+                            <li class="nav-item">
+                                <a href="index.html" class="nav-link">Start here</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="examples.html" class="nav-link">Illustrated examples</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="game-loop.html" class="nav-link active" aria-current="page">On Spawn and Game Loop</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="events.html" class="nav-link">Events and VS Code</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="engine.html" class="nav-link">Engine and project basics</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="keyboard.html" class="nav-link">Keyboard and native APIs</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="settings.html" class="nav-link">Sprites, game settings and timers</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="collision.html" class="nav-link">Collisions and physics</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="paths.html" class="nav-link">Paths and sprite facing</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="sprites.html" class="nav-link">Sprite assignment and random values</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="values.html" class="nav-link">Math, strings and dates</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="entities.html" class="nav-link">Movement, conditions and entity lifetime</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="arrays.html" class="nav-link">Arrays</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="runtime.html" class="nav-link">Runtime, input and game state</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="resources.html" class="nav-link">Colors, windows and resource APIs</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="editor.html" class="nav-link">Editor workspaces and multiplayer</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="commands.html" class="nav-link">Command signatures</a>
+                            </li>
+                        </ul>
+
+                    <ul class="nav navbar-nav ms-md-auto">
+                            <li class="nav-item">
+                                <a rel="prev" href="examples.html" class="nav-link">
+                                    <i class="fa fa-arrow-left"></i> Previous
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a rel="next" href="events.html" class="nav-link">
+                                    Next <i class="fa fa-arrow-right"></i>
+                                </a>
+                            </li>
+                            <li class="nav-item dropdown">
+                              <button id="theme-menu" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Toggle theme" class="nav-link dropdown-toggle">
+                                <i class="fa-solid fa-circle-half-stroke fa-fw"></i>
+                                <span class="d-lg-none ms-2">Toggle theme</span>
+                              </button>
+                              <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="light" aria-pressed="false">
+                                    <i class="fa-solid fa-sun fa-fw"></i>
+                                    <span class="ms-2">Light</span>
+                                    <i class="fa-solid fa-check ms-auto d-none"></i>
+                                  </button>
+                                </li>
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="dark" aria-pressed="true">
+                                    <i class="fa-solid fa-moon fa-fw"></i>
+                                    <span class="ms-2">Dark</span>
+                                    <i class="fa-solid fa-check ms-auto"></i>
+                                  </button>
+                                </li>
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="auto" aria-pressed="false">
+                                    <i class="fa-solid fa-circle-half-stroke fa-fw"></i>
+                                    <span class="ms-2">Auto</span>
+                                    <i class="fa-solid fa-check ms-auto d-none"></i>
+                                  </button>
+                                </li>
+                              </ul>
+                            </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <script src="js/darkmode.js"></script>
+
+        <div class="container">
+            <div class="row">
+                    <div class="col-md-3"><div class="navbar-expand-md bs-sidebar hidden-print affix" role="complementary">
+    <div class="navbar-header">
+        <button type="button" class="navbar-toggler collapsed" data-bs-toggle="collapse" data-bs-target="#toc-collapse" title="Table of Contents">
+            <span class="fa fa-angle-down"></span>
+        </button>
+    </div>
+
+    
+    <div id="toc-collapse" class="navbar-collapse collapse card bg-body-tertiary">
+        <ul class="nav flex-column">
+            
+            <li class="nav-item" data-bs-level="1"><a href="#on-spawn-and-game-loop-explained" class="nav-link">On Spawn and Game Loop explained</a>
+              <ul class="nav flex-column">
+            <li class="nav-item" data-bs-level="2"><a href="#setup-once-update-repeatedly" class="nav-link">Setup once, update repeatedly</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#example-1-initialize-the-player" class="nav-link">Example 1: initialize the player</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#example-2-walk-left-or-right" class="nav-link">Example 2: walk left or right</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#what-happens-on-each-update" class="nav-link">What happens on each update?</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#pressed-held-and-released" class="nav-link">Pressed, held and released</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#example-3-a-delayed-action" class="nav-link">Example 3: a delayed action</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#local-variables-and-persistent-properties" class="nav-link">Local variables and persistent properties</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#where-errors-appear" class="nav-link">Where errors appear</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+              </ul>
+            </li>
+        </ul>
+    </div>
+</div></div>
+                    <div class="col-md-9" role="main">
+
+<h1 id="on-spawn-and-game-loop-explained">On Spawn and Game Loop explained</h1>
+<h2 id="setup-once-update-repeatedly">Setup once, update repeatedly</h2>
+<p>In BlastGFX's beginner workflow, <strong>On Spawn</strong> is the setup event. It serves the purpose you mean by “constructor”: give a newly created instance its starting state. <strong>Game Loop</strong> is the repeating update event.</p>
+<p>You do <strong>not</strong> write a C# constructor, class, or event function in the Add Code window. Write only the event body. The engine generates the surrounding C# code. Internally, On Spawn maps to <code>OnCreate()</code> and Game Loop maps to <code>OnStep()</code>. A literal C# constructor is a separate language feature; it is not the editor event.</p>
+<p><img alt="Lifecycle: create an instance, run On Spawn once, then repeat input, timers, Game Loop and movement" src="images/lifecycle.svg" /></p>
+<h3 id="what-is-an-instance">What is an instance?</h3>
+<p>An Entity resource is a definition: its sprite, collision settings and behavior. Creating it in a level produces an <strong>instance</strong> with its own position, movement and event execution. Ten strawberries can share one Entity definition while occupying ten different positions.</p>
+<p><code>this</code> means the instance whose event is currently running. <code>this.Sprite(...)</code> changes that instance's sprite. It does not change every instance of the Entity definition.</p>
+<h2 id="example-1-initialize-the-player">Example 1: initialize the player</h2>
+<p>Select a player Entity, click <strong>On Spawn → Add Code</strong>, and write:</p>
+<pre><code class="language-csharp">this.Stop();
+this.Sprite(&quot;s1&quot;, 3, 1, 1);
+this.spriteSetAlpha(1);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>this</code></td>
+<td>Refers to the current player instance.</td>
+</tr>
+<tr>
+<td><code>.</code></td>
+<td>Selects a command or property on that instance.</td>
+</tr>
+<tr>
+<td><code>Stop()</code></td>
+<td>Stops normal scripted movement.</td>
+</tr>
+<tr>
+<td><code>Sprite("s1", 3, 1, 1)</code></td>
+<td>Assigns sprite resource <code>s1</code>, row 3, first column 1, last column 1. This chooses a single frame.</td>
+</tr>
+<tr>
+<td><code>"s1"</code></td>
+<td>A string containing the name of an existing Sprite resource. Use your actual resource name.</td>
+</tr>
+<tr>
+<td><code>spriteSetAlpha(1)</code></td>
+<td>Makes the sprite fully opaque. <code>0</code> is transparent; <code>0.5f</code> is half opacity.</td>
+</tr>
+<tr>
+<td><code>;</code></td>
+<td>Ends a statement.</td>
+</tr>
+</tbody>
+</table>
+<p>This setup runs once per newly initialized instance. It is not repeated every update. A newly created replacement instance runs its own setup.</p>
+<p><strong>Why not put this setup in Game Loop?</strong> Setting the initial sprite there on every update can override an animation selected by another condition. A starting health value placed there would repeatedly reset health instead of allowing damage to accumulate.</p>
+<h2 id="example-2-walk-left-or-right">Example 2: walk left or right</h2>
+<p>For this example, use an Entity with <strong>Physics = None</strong> and no assigned path. It demonstrates ordinary scripted motion, not a physics platformer. In the sample sheet, row 2 faces left and row 3 faces right.</p>
+<p>Open <strong>Game Loop → Add Code</strong>:</p>
+<pre><code class="language-csharp">this.SetVelocity(0, 0);
+
+if (KeyDown(Key.Right))
+{
+    this.SetVelocity(200, 0);
+    this.Sprite(&quot;s1&quot;, 3, 1, 6);
+}
+else if (KeyDown(Key.Left))
+{
+    this.SetVelocity(-200, 0);
+    this.Sprite(&quot;s1&quot;, 2, 1, 6);
+}
+</code></pre>
+<h3 id="line-by-line">Line by line</h3>
+<ol>
+<li><code>this.SetVelocity(0, 0);</code> sets the default velocity for this update to zero. If neither condition matches, the player stops. This does not move the player back to its starting position.</li>
+<li><code>if</code> tests a condition. It does not wait for a key: the engine reaches this line again on the next update.</li>
+<li><code>KeyDown(Key.Right)</code> returns <code>true</code> while the right arrow is held. <code>Key</code> identifies the keyboard-key enum; <code>Right</code> selects the right arrow.</li>
+<li><code>{</code> and <code>}</code> group the statements belonging to the condition.</li>
+<li><code>SetVelocity(200, 0)</code> sets horizontal speed to <strong>200 pixels per second</strong> and vertical speed to zero. Positive X moves right; positive Y moves down in the 2D level.</li>
+<li><code>Sprite("s1", 3, 1, 6)</code> selects row 3, columns 1–6. The Sprite resource's animation speed controls frame playback.</li>
+<li><code>else if</code> checks the left arrow only if the right-arrow condition was false.</li>
+<li><code>SetVelocity(-200, 0)</code> moves left at the same speed. The minus sign changes direction.</li>
+<li><code>Sprite("s1", 2, 1, 6)</code> selects the left-facing row.</li>
+</ol>
+<p><strong>If both arrows are held</strong>, right wins in this example because it is tested first. If neither is held, velocity is zero but the last selected animation remains selected. To add idle animation, use an explicit idle condition and the appropriate frame for your artwork.</p>
+<p>The default zero-velocity line is useful here because this example chooses movement afresh every update. Do not copy it blindly into a jumping or gravity-based controller: resetting vertical velocity can cancel a jump or interfere with falling.</p>
+<h3 id="braces-or-colon">Braces or colon</h3>
+<p>The event-body editor also supports the simplified colon form for a single-line condition:</p>
+<pre><code class="language-csharp">if KeyPressed(Key.Q) : this.Stop();
+</code></pre>
+<p>The regular C# form is:</p>
+<pre><code class="language-csharp">if (KeyPressed(Key.Q))
+{
+    this.Stop();
+}
+</code></pre>
+<p>Use braces for a clear group of multiple statements. The engine translates supported simplified event-body syntax before compiling C#. Full C# source files still follow C# syntax.</p>
+<h2 id="what-happens-on-each-update">What happens on each update?</h2>
+<p>For each active scripted instance, the current C# update sequence is:</p>
+<ol>
+<li>Set <code>DeltaTime</code> for this update and advance timer time.</li>
+<li>Dispatch keyboard event callbacks and held-key callbacks.</li>
+<li>Dispatch due named timers.</li>
+<li>Run <strong>Game Loop</strong>.</li>
+<li>Apply automatic scripted movement or path travel.</li>
+</ol>
+<p>Destroyed instances are skipped. A request to end the game stops further game work. The native runner collects input, exchanges state with the script host, handles native rendering and physics, and draws the resulting scene. The diagram describes this conceptual cycle; rendering frequency and game-update frequency are not necessarily identical.</p>
+<h3 id="an-example-at-60-updates-per-second">An example at 60 updates per second</h3>
+<table>
+<thead>
+<tr>
+<th>Update</th>
+<th>Input</th>
+<th>Result of Game Loop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Nothing held</td>
+<td>Velocity remains <code>(0, 0)</code>.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Right pressed</td>
+<td>Velocity becomes <code>(200, 0)</code> and the right-walk row is selected.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Right still held</td>
+<td>The same right-walk condition is true again.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Right released</td>
+<td>Neither direction condition matches, so velocity remains <code>(0, 0)</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>At 60 updates per second, <code>DeltaTime</code> is approximately <code>1 / 60</code>, or <code>0.0167</code> seconds. At 200 pixels per second, automatic movement advances about <strong>3.33 pixels</strong> in that update. At 30 updates per second, the interval is about <code>0.0333</code> seconds and the movement is about <strong>6.67 pixels</strong> per update. Both aim for 200 pixels over one second, before collision or other constraints.</p>
+<p><strong>Do not multiply the arguments to SetVelocity by DeltaTime.</strong> Velocity is already in pixels per second; the engine applies elapsed time during movement. Direct position changes are different: moving an immediate distance every update needs time scaling if you want a per-second rate.</p>
+<h2 id="pressed-held-and-released">Pressed, held and released</h2>
+<p><img alt="Keyboard timeline showing pressed on the first update, held across updates, and released on the final update" src="images/key-timeline.svg" /></p>
+<ul>
+<li><code>KeyPressed(Key.Space)</code> is true on the update that observes a new press. Use it for a one-time action such as starting a timer.</li>
+<li><code>KeyDown(Key.Space)</code> is true while held, including the press update. Use it for continuous movement.</li>
+<li><code>KeyReleased(Key.Space)</code> is true on the update that observes the release.</li>
+<li><code>KeyTapped(Key.Space)</code> identifies a short completed press; it becomes true on release, not immediately on press.</li>
+</ul>
+<p>Repeated polling does not consume these states. Two instances can both observe the same keyboard press; add game-specific control logic if only one should react.</p>
+<h2 id="example-3-a-delayed-action">Example 3: a delayed action</h2>
+<p>In <strong>On Spawn</strong>:</p>
+<pre><code class="language-csharp">this.SetTimer(&quot;fade&quot;, 2);
+</code></pre>
+<p>In the <strong>Timer</strong> event:</p>
+<pre><code class="language-csharp">if (name == &quot;fade&quot;)
+{
+    this.spriteSetAlpha(0.5f);
+}
+</code></pre>
+<ul>
+<li><code>SetTimer</code> schedules a named, one-shot timer.</li>
+<li><code>"fade"</code> is its name; <code>2</code> is a delay in game-time seconds.</li>
+<li><code>name</code> is provided to the Timer event so the same body can handle different named timers.</li>
+<li><code>==</code> compares values. It is different from <code>=</code>, which assigns a value.</li>
+<li>The condition prevents another timer's completion from triggering this action.</li>
+<li><code>0.5f</code> is a C# floating-point number representing half opacity.</li>
+<li>The timer completes on the first update at or after its due time. It does not require the machine to hit an exact wall-clock instant.</li>
+</ul>
+<p>Do not put <code>SetTimer("fade", 2)</code> unconditionally in Game Loop: each update would replace the timer and push its due time forward. Start it in On Spawn or behind a one-time condition such as <code>KeyPressed</code>.</p>
+<p>Stopping the preview stops this game-time countdown. For persistent countdown-variable syntax (<code>Timer t = ...</code> and <code>t--</code>), see the separate timer reference; do not assume an ordinary local variable is automatically shared between events.</p>
+<h2 id="local-variables-and-persistent-properties">Local variables and persistent properties</h2>
+<pre><code class="language-csharp">var walkSpeed = 200;
+this.SetVelocity(walkSpeed, 0);
+</code></pre>
+<p><code>var</code> asks C# to infer the local variable's type. Here, <code>walkSpeed</code> is an integer containing 200. The second statement passes that value to SetVelocity, which accepts numeric velocity arguments.</p>
+<p>An ordinary local declared in Game Loop is created again each time that event executes. A local declared in On Spawn is not automatically available in Game Loop. Existing instance properties such as position and velocity persist between updates; they are not the same thing as local variables. BlastGFX's special Timer declaration handling is a documented exception.</p>
+<h2 id="where-errors-appear">Where errors appear</h2>
+<p>Save the event body in VS Code before Run. The engine generates wrappers and builds the C# project. A missing resource name, unsupported command, wrong argument type or syntax error must be corrected before the example can behave as intended. Do not edit generated wrappers; edit the event body you opened with Add Code.</p>
+<p>The manual deliberately keeps existing supported uppercase command spellings in these examples. New APIs use camelCase; writing a different capitalization is not automatically a valid alias.</p></div>
+            </div>
+        </div>
+
+        <footer class="col-md-12">
+            <hr>
+            <p>Documentation built with <a href="https://www.mkdocs.org/">MkDocs</a>.</p>
+        </footer>
+        <script src="js/bootstrap.bundle.min.js"></script>
+        <script>
+            var base_url = ".",
+                shortcuts = {"help": 191, "next": 78, "previous": 80, "search": 83};
+        </script>
+        <script src="js/base.js"></script>
+        <script src="manual-search.js"></script>
+
+        <div class="modal" id="mkdocs_keyboard_modal" tabindex="-1" role="dialog" aria-labelledby="keyboardModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="keyboardModalLabel">Keyboard Shortcuts</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th style="width: 20%;">Keys</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="help shortcut"><kbd>?</kbd></td>
+                    <td>Open this help</td>
+                  </tr>
+                  <tr>
+                    <td class="next shortcut"><kbd>n</kbd></td>
+                    <td>Next page</td>
+                  </tr>
+                  <tr>
+                    <td class="prev shortcut"><kbd>p</kbd></td>
+                    <td>Previous page</td>
+                  </tr>
+                  <tr>
+                    <td class="search shortcut"><kbd>s</kbd></td>
+                    <td>Search</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div>
+
+    </body>
+</html>

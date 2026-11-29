@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        
+        
+        
+        <link rel="shortcut icon" href="img/favicon.ico">
+        <title>Collisions and physics - BlastGFX Help</title>
+        <link href="css/bootstrap.min.css" rel="stylesheet">
+        <link href="css/fontawesome.min.css" rel="stylesheet">
+        <link href="css/brands.min.css" rel="stylesheet">
+        <link href="css/solid.min.css" rel="stylesheet">
+        <link href="css/v4-font-face.min.css" rel="stylesheet">
+        <link href="css/base.css" rel="stylesheet">
+        <link id="hljs-light" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" disabled>
+        <link id="hljs-dark" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github-dark.min.css" >
+        <link href="manual.css" rel="stylesheet">
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script>hljs.highlightAll();</script> 
+    </head>
+
+    <body>
+        <div class="navbar fixed-top navbar-expand-lg navbar-dark bg-primary">
+            <div class="container">
+                <a class="navbar-brand" href="index.html">BlastGFX Help</a>
+                <!-- Expander button -->
+                <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar-collapse" aria-controls="navbar-collapse" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <!-- Expanded navigation -->
+                <div id="navbar-collapse" class="navbar-collapse collapse">
+                        <!-- Main navigation -->
+                        <ul class="nav navbar-nav">
+                            <li class="nav-item">
+                                <a href="index.html" class="nav-link">Start here</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="examples.html" class="nav-link">Illustrated examples</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="game-loop.html" class="nav-link">On Spawn and Game Loop</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="events.html" class="nav-link">Events and VS Code</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="engine.html" class="nav-link">Engine and project basics</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="keyboard.html" class="nav-link">Keyboard and native APIs</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="settings.html" class="nav-link">Sprites, game settings and timers</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="collision.html" class="nav-link active" aria-current="page">Collisions and physics</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="paths.html" class="nav-link">Paths and sprite facing</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="sprites.html" class="nav-link">Sprite assignment and random values</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="values.html" class="nav-link">Math, strings and dates</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="entities.html" class="nav-link">Movement, conditions and entity lifetime</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="arrays.html" class="nav-link">Arrays</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="runtime.html" class="nav-link">Runtime, input and game state</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="resources.html" class="nav-link">Colors, windows and resource APIs</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="editor.html" class="nav-link">Editor workspaces and multiplayer</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="commands.html" class="nav-link">Command signatures</a>
+                            </li>
+                        </ul>
+
+                    <ul class="nav navbar-nav ms-md-auto">
+                            <li class="nav-item">
+                                <a rel="prev" href="settings.html" class="nav-link">
+                                    <i class="fa fa-arrow-left"></i> Previous
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a rel="next" href="paths.html" class="nav-link">
+                                    Next <i class="fa fa-arrow-right"></i>
+                                </a>
+                            </li>
+                            <li class="nav-item dropdown">
+                              <button id="theme-menu" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Toggle theme" class="nav-link dropdown-toggle">
+                                <i class="fa-solid fa-circle-half-stroke fa-fw"></i>
+                                <span class="d-lg-none ms-2">Toggle theme</span>
+                              </button>
+                              <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="light" aria-pressed="false">
+                                    <i class="fa-solid fa-sun fa-fw"></i>
+                                    <span class="ms-2">Light</span>
+                                    <i class="fa-solid fa-check ms-auto d-none"></i>
+                                  </button>
+                                </li>
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="dark" aria-pressed="true">
+                                    <i class="fa-solid fa-moon fa-fw"></i>
+                                    <span class="ms-2">Dark</span>
+                                    <i class="fa-solid fa-check ms-auto"></i>
+                                  </button>
+                                </li>
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="auto" aria-pressed="false">
+                                    <i class="fa-solid fa-circle-half-stroke fa-fw"></i>
+                                    <span class="ms-2">Auto</span>
+                                    <i class="fa-solid fa-check ms-auto d-none"></i>
+                                  </button>
+                                </li>
+                              </ul>
+                            </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <script src="js/darkmode.js"></script>
+
+        <div class="container">
+            <div class="row">
+                    <div class="col-md-3"><div class="navbar-expand-md bs-sidebar hidden-print affix" role="complementary">
+    <div class="navbar-header">
+        <button type="button" class="navbar-toggler collapsed" data-bs-toggle="collapse" data-bs-target="#toc-collapse" title="Table of Contents">
+            <span class="fa fa-angle-down"></span>
+        </button>
+    </div>
+
+    
+    <div id="toc-collapse" class="navbar-collapse collapse card bg-body-tertiary">
+        <ul class="nav flex-column">
+            
+            <li class="nav-item" data-bs-level="1"><a href="#collisions-and-physics" class="nav-link">Collisions and physics</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+        </ul>
+    </div>
+</div></div>
+                    <div class="col-md-9" role="main">
+
+<h1 id="collisions-and-physics">Collisions and physics</h1>
+<pre class="reference">Collision masks and Entity physics
+---------------------------------
+Entity settings: Collision = None, Solid or Trigger; Physics = None, Static or
+Dynamic; Collision mask = Alpha (default) or Rectangle. The mask preview shows
+the regular collision boundary in cyan and the simplified physics hull in orange.
+Alpha includes pixels with alpha &gt;= 128; transparent backgrounds are excluded.
+Rectangle uses the full frame. Masks currently use the first selected frame and
+stay fixed throughout animation. No custom mask editing or rotation is supported.
+Regular Solid entities without physics move in pixel-sized axis steps and slide
+along other Solid masks. Transparency is respected, including holes. Motion is
+limited to 2048 substeps per game frame; large teleports may tunnel. Starting
+inside another mask is not automatically repaired. Trigger is nonblocking; trigger
+callbacks and script collision-query commands are not implemented yet.
+Physics uses a convex polygon with at most eight support vertices, approximating
+the selected mask. Concavities and holes are not represented. Rotation is locked
+to keep the sprite aligned. The native world uses 100 pixels per meter, downward
+gravity 9.81 m/s^2, a fixed 60 Hz step and four Box2D substeps. Dynamic bodies fall
+and collide with other physics bodies. Static bodies stay at their positions.
+Script movement of a Dynamic body is interpreted as desired velocity; native
+resolved positions are sent back to scripts before the next Game Loop. Entity
+Speed does not currently report the velocity caused by gravity. Regular collision
+blocking and physics contacts use different shapes; mixed physics/nonphysics
+interactions and script-driven teleports require further work. Collision events,
+custom forces, restitution/friction controls and 3D physics are not exposed yet.
+CollisionTest demonstrates the imported strawberry: use WASD to move mask_player
+into the regular strawberry. A dynamic strawberry falls onto a static strawberry
+and a flat floor. The floor is enabled by Physics floor=true in that demo Level&#x27;s
+INI and is drawn along its bottom edge; it is not yet an editor control.
+The source PNG is copied into Assets/Sprites/strawberry.png; the original is kept.
+
+Sprite(string sprite) -&gt; void
+ChangeBackground(string background) -&gt; void
+Use resource names, not filenames. Both are available in Entity events. Example:
+if KeyDown(Key.D) : Sprite(&quot;walk_right&quot;);
+if t.JustFinished : ChangeBackground(&quot;night&quot;);
+Sprite changes preserve entity position and velocity, restart the new animation,
+and refresh the first-frame collision mask and convex physics shape. Repeating
+the same name does not reload it or restart animation. A sprite change persists
+until another call; leaving a condition does not restore the old sprite. Sprite
+reports the last requested name (null before any request), not a verified asset.
+Background changes replace all current layers with the selected Background, using
+its display/transparency settings and the Level&#x27;s existing parallax settings.
+Repeated identical requests from an entity do not reload the image. If several
+entities request changes in one frame, the last changed request in creation order
+wins. Background reports the last requested name, not a verified global state.
+Missing resources leave the previous visible asset intact and log an error.
+Loading is synchronous; these commands are not an asynchronous asset streamer.
+The short if form supports a single boolean call with an identifier argument,
+such as KeyDown(Key.D). Use standard C# syntax for more complex conditions.
+
+InstanceTotal(string entity) -&gt; int
+Returns the count of instances with this exact, case-sensitive Entity resource
+name. Missing names return 0; empty names are rejected. Example in Game Loop:
+var totalItems = InstanceTotal(&quot;strawberry&quot;);
+Entity events count all Level-created instances, including ones without scripts,
+and include the current instance when its resource name matches. Only this running
+Level is counted, at the moment the call executes in the current frame. The
+returned int is a snapshot, not a live binding. Call in Game Loop to refresh it
+each frame. In Level creation code,
+only CreateEntity requests already made so far are counted. Gameplay creation and
+destruction are not implemented yet, so the running Level&#x27;s population is fixed.
+
+Variable declaration and assignment
+-----------------------------------
+var totalItems = InstanceTotal(&quot;entity&quot;);
+totalItems = 5;
+var infers the type from the initial value. Later assignments must use a compatible
+type. A declaration without an initial value needs an explicit type: int count;
+count = 5;. Local variables belong to the current event call and are recreated
+on the next call; arbitrary variables are not yet shared across events. The
+special top-level Timer declaration is the documented persistent exception.</pre></div>
+            </div>
+        </div>
+
+        <footer class="col-md-12">
+            <hr>
+            <p>Documentation built with <a href="https://www.mkdocs.org/">MkDocs</a>.</p>
+        </footer>
+        <script src="js/bootstrap.bundle.min.js"></script>
+        <script>
+            var base_url = ".",
+                shortcuts = {"help": 191, "next": 78, "previous": 80, "search": 83};
+        </script>
+        <script src="js/base.js"></script>
+        <script src="manual-search.js"></script>
+
+        <div class="modal" id="mkdocs_keyboard_modal" tabindex="-1" role="dialog" aria-labelledby="keyboardModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="keyboardModalLabel">Keyboard Shortcuts</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th style="width: 20%;">Keys</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="help shortcut"><kbd>?</kbd></td>
+                    <td>Open this help</td>
+                  </tr>
+                  <tr>
+                    <td class="next shortcut"><kbd>n</kbd></td>
+                    <td>Next page</td>
+                  </tr>
+                  <tr>
+                    <td class="prev shortcut"><kbd>p</kbd></td>
+                    <td>Previous page</td>
+                  </tr>
+                  <tr>
+                    <td class="search shortcut"><kbd>s</kbd></td>
+                    <td>Search</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div>
+
+    </body>
+</html>

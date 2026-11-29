@@ -1,0 +1,32 @@
+site_name: BlastGFX Help
+site_description: BlastGFX editor and scripting manual
+site_url: ''
+docs_dir: docs/manual
+site_dir: docs/help
+use_directory_urls: false
+plugins: []
+theme:
+  name: mkdocs
+  color_mode: dark
+  user_color_mode_toggle: true
+  navigation_depth: 2
+extra_css: [manual.css]
+extra_javascript: [manual-search.js]
+nav:
+  - "Start here": index.md
+  - "Illustrated examples": examples.md
+  - "On Spawn and Game Loop": game-loop.md
+  - "Events and VS Code": events.md
+  - "Engine and project basics": engine.md
+  - "Keyboard and native APIs": keyboard.md
+  - "Sprites, game settings and timers": settings.md
+  - "Collisions and physics": collision.md
+  - "Paths and sprite facing": paths.md
+  - "Sprite assignment and random values": sprites.md
+  - "Math, strings and dates": values.md
+  - "Movement, conditions and entity lifetime": entities.md
+  - "Arrays": arrays.md
+  - "Runtime, input and game state": runtime.md
+  - "Colors, windows and resource APIs": resources.md
+  - "Editor workspaces and multiplayer": editor.md
+  - "Command signatures": commands.md

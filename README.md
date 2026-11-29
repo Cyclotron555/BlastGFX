@@ -28,6 +28,8 @@ The launcher opens the included BattleDroids sample. To open the editor directly
 - Input, movement, path travel, entity queries, arrays, math, strings, dates and resource commands; consult the command reference for exact availability and limits.
 - Embedded level preview on the supported Linux/X11 desktop setup, game settings and themed editor controls.
 
+Open **Help > User Manual** for searchable documentation and illustrated examples. The bundled HTML is in `docs/help`; regenerate it with `python3 tools/manual/build.py` (requires uv).
+
 Read **Help** for detailed usage, units, examples and limitations. **Commands.txt** contains command signatures only. The VS Code extension is in `tools/vscode-blastgfx`.
 
 ## Tests

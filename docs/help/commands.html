@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        
+        
+        
+        <link rel="shortcut icon" href="img/favicon.ico">
+        <title>Command signatures - BlastGFX Help</title>
+        <link href="css/bootstrap.min.css" rel="stylesheet">
+        <link href="css/fontawesome.min.css" rel="stylesheet">
+        <link href="css/brands.min.css" rel="stylesheet">
+        <link href="css/solid.min.css" rel="stylesheet">
+        <link href="css/v4-font-face.min.css" rel="stylesheet">
+        <link href="css/base.css" rel="stylesheet">
+        <link id="hljs-light" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" disabled>
+        <link id="hljs-dark" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github-dark.min.css" >
+        <link href="manual.css" rel="stylesheet">
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script>hljs.highlightAll();</script> 
+    </head>
+
+    <body>
+        <div class="navbar fixed-top navbar-expand-lg navbar-dark bg-primary">
+            <div class="container">
+                <a class="navbar-brand" href="index.html">BlastGFX Help</a>
+                <!-- Expander button -->
+                <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar-collapse" aria-controls="navbar-collapse" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <!-- Expanded navigation -->
+                <div id="navbar-collapse" class="navbar-collapse collapse">
+                        <!-- Main navigation -->
+                        <ul class="nav navbar-nav">
+                            <li class="nav-item">
+                                <a href="index.html" class="nav-link">Start here</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="examples.html" class="nav-link">Illustrated examples</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="game-loop.html" class="nav-link">On Spawn and Game Loop</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="events.html" class="nav-link">Events and VS Code</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="engine.html" class="nav-link">Engine and project basics</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="keyboard.html" class="nav-link">Keyboard and native APIs</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="settings.html" class="nav-link">Sprites, game settings and timers</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="collision.html" class="nav-link">Collisions and physics</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="paths.html" class="nav-link">Paths and sprite facing</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="sprites.html" class="nav-link">Sprite assignment and random values</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="values.html" class="nav-link">Math, strings and dates</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="entities.html" class="nav-link">Movement, conditions and entity lifetime</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="arrays.html" class="nav-link">Arrays</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="runtime.html" class="nav-link">Runtime, input and game state</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="resources.html" class="nav-link">Colors, windows and resource APIs</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="editor.html" class="nav-link">Editor workspaces and multiplayer</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="commands.html" class="nav-link active" aria-current="page">Command signatures</a>
+                            </li>
+                        </ul>
+
+                    <ul class="nav navbar-nav ms-md-auto">
+                            <li class="nav-item">
+                                <a rel="prev" href="editor.html" class="nav-link">
+                                    <i class="fa fa-arrow-left"></i> Previous
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a rel="next" class="nav-link disabled">
+                                    Next <i class="fa fa-arrow-right"></i>
+                                </a>
+                            </li>
+                            <li class="nav-item dropdown">
+                              <button id="theme-menu" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Toggle theme" class="nav-link dropdown-toggle">
+                                <i class="fa-solid fa-circle-half-stroke fa-fw"></i>
+                                <span class="d-lg-none ms-2">Toggle theme</span>
+                              </button>
+                              <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="light" aria-pressed="false">
+                                    <i class="fa-solid fa-sun fa-fw"></i>
+                                    <span class="ms-2">Light</span>
+                                    <i class="fa-solid fa-check ms-auto d-none"></i>
+                                  </button>
+                                </li>
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="dark" aria-pressed="true">
+                                    <i class="fa-solid fa-moon fa-fw"></i>
+                                    <span class="ms-2">Dark</span>
+                                    <i class="fa-solid fa-check ms-auto"></i>
+                                  </button>
+                                </li>
+                                <li>
+                                  <button class="dropdown-item d-flex align-items-center" data-bs-theme-value="auto" aria-pressed="false">
+                                    <i class="fa-solid fa-circle-half-stroke fa-fw"></i>
+                                    <span class="ms-2">Auto</span>
+                                    <i class="fa-solid fa-check ms-auto d-none"></i>
+                                  </button>
+                                </li>
+                              </ul>
+                            </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <script src="js/darkmode.js"></script>
+
+        <div class="container">
+            <div class="row">
+                    <div class="col-md-3"><div class="navbar-expand-md bs-sidebar hidden-print affix" role="complementary">
+    <div class="navbar-header">
+        <button type="button" class="navbar-toggler collapsed" data-bs-toggle="collapse" data-bs-target="#toc-collapse" title="Table of Contents">
+            <span class="fa fa-angle-down"></span>
+        </button>
+    </div>
+
+    
+    <div id="toc-collapse" class="navbar-collapse collapse card bg-body-tertiary">
+        <ul class="nav flex-column">
+            
+            <li class="nav-item" data-bs-level="1"><a href="#command-signatures" class="nav-link">Command signatures</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+        </ul>
+    </div>
+</div></div>
+                    <div class="col-md-9" role="main">
+
+<h1 id="command-signatures">Command signatures</h1>
+<p>Use Search to find explanations in the reference chapters. Existing uppercase names remain supported; new APIs use camelCase.</p>
+<pre class="reference">Move(dx, dy)
+SetPosition(x, y)
+SetVelocity(x, y)
+Stop()
+DistanceTo(x, y)
+MoveTowardsPoint(x, y, speed)
+SetMotion(direction, speed)
+AddMotion(direction, speed)
+MoveTowardsDirection(direction, distance)
+DirectionTo(x, y)
+SnapToGrid(cellWidth, cellHeight)
+WrapPosition(left, top, right, bottom)
+KeyDown(key)
+KeyPressed(key)
+KeyReleased(key)
+KeyTapped(key)
+SetTimer(name, seconds)
+CancelTimer(name)
+IsTimerActive(name)
+GetTimerRemaining(name)
+CreateEntity(entity, x, y)
+Timer t = seconds;
+t--;
+t = seconds;
+t.Remaining
+t.Finished
+t.JustFinished
+if t == 0 : action;
+Sprite(sprite)
+ChangeBackground(background)
+InstanceTotal(entity)
+AssignPath(path, speed, startPoint)
+PathExit(path)
+PathTravelPause()
+PathTravelContinue()
+MouseDown(MouseButton button)
+MousePressed(MouseButton button)
+MouseReleased(MouseButton button)
+MouseTapped(MouseButton button)
+RandomRange(int min, int max)
+Sprite(string sprite, int row, int firstColumn, int lastColumn = 0)
+FindEntity(string entity)
+FindEntities(string entity)
+randomChoiceInt(params int[] numbers)
+RandomEntity(params EntityScript[] entities)
+Abs(double x)
+Sign(double x)
+Round(double x)
+Floor(double x)
+Ceil(double x)
+Frac(double x)
+Sqrt(double x)
+Sqr(double x)
+Power(double x, double n)
+Exp(double x)
+Ln(double x)
+Log2(double x)
+Log10(double x)
+LogN(double n, double x)
+Sin(double x)
+Cos(double x)
+Tan(double x)
+ArcSin(double x)
+ArcCos(double x)
+ArcTan(double x)
+ArcTan2(double y, double x)
+DegToRad(double x)
+RadToDeg(double x)
+PointDistance(double x1, double y1, double x2, double y2)
+Chr(int value)
+Ord(string text)
+Real(string text)
+String(double value)
+StringFormat(double value, int total, int decimals)
+stringPos(string substring, string text)
+stringCopy(string text, int index, int count)
+stringCharAt(string text, int index)
+stringDelete(string text, int index, int count)
+stringInsert(string substring, string text, int index)
+stringReplace(string text, string substring, string replacement)
+stringReplaceAll(string text, string substring, string replacement)
+stringCount(string substring, string text)
+stringLower(string text)
+stringUpper(string text)
+stringRepeat(string text, int count)
+stringLetters(string text)
+stringDigits(string text)
+stringLettersDigits(string text)
+dateCurrentDatetime()
+dateCurrentDate()
+dateCurrentTime()
+dateCreateDatetime(int year, int month, int day, int hour, int minute, int second)
+dateCreateDate(int year, int month, int day)
+dateCreateTime(int hour, int minute, int second)
+dateValidDatetime(int year, int month, int day, int hour, int minute, int second)
+dateValidDate(int year, int month, int day)
+dateValidTime(int hour, int minute, int second)
+dateIncYear(DateTime date, int amount)
+dateIncMonth(DateTime date, int amount)
+dateIncWeek(DateTime date, int amount)
+dateIncDay(DateTime date, int amount)
+dateIncHour(DateTime date, int amount)
+dateIncMinute(DateTime date, int amount)
+dateIncSecond(DateTime date, int amount)
+dateGetYear(DateTime date)
+dateGetMonth(DateTime date)
+dateGetWeek(DateTime date)
+dateGetDay(DateTime date)
+dateGetHour(DateTime date)
+dateGetMinute(DateTime date)
+dateGetSecond(DateTime date)
+dateGetWeekday(DateTime date)
+dateGetDayOfYear(DateTime date)
+dateGetHourOfYear(DateTime date)
+dateGetMinuteOfYear(DateTime date)
+dateGetSecondOfYear(DateTime date)
+dateYearSpan(DateTime date1, DateTime date2)
+dateMonthSpan(DateTime date1, DateTime date2)
+dateWeekSpan(DateTime date1, DateTime date2)
+dateDaySpan(DateTime date1, DateTime date2)
+dateHourSpan(DateTime date1, DateTime date2)
+dateMinuteSpan(DateTime date1, DateTime date2)
+dateSecondSpan(DateTime date1, DateTime date2)
+dateCompareDatetime(DateTime date1, DateTime date2)
+dateCompareDate(DateTime date1, DateTime date2)
+dateCompareTime(DateTime date1, DateTime date2)
+dateDateOf(DateTime date)
+dateTimeOf(DateTime date)
+dateDatetimeString(DateTime date)
+dateDateString(DateTime date)
+dateTimeString(DateTime date)
+dateDaysInMonth(DateTime date)
+dateDaysInYear(DateTime date)
+dateLeapYear(DateTime date)
+dateIsToday(DateTime date)
+placeFree(float x, float y)
+for (initialization; condition; increment) { statements }
+switch (value) { case constant: statements; break; default: statements; break; }
+with (target) { this.command(...); }
+entityDestroy()
+entityChange(EntityScript oldEntity, string newEntity)
+entityChange(string oldEntity, string newEntity)
+entityCount(string entity)
+entityCount(EntityScript entity)
+entityCount(CollisionTarget target)
+var values = new[] { value1, value2, value3 };
+Type[] values = new Type[length];
+values[index]
+values.Length
+foreach (var value in values) { statements }
+entityReturnArray(string entity)
+entityReturnArray(EntityScript entity)
+entityReturnArray(CollisionTarget target)
+arrayLength&lt;T&gt;(T[] array)
+arrayGet&lt;T&gt;(T[] array, int index)
+arraySet&lt;T&gt;(T[] array, int index, T value)
+arrayAdd&lt;T&gt;(T[] array, T value)
+arrayInsert&lt;T&gt;(T[] array, int index, T value)
+arrayRemove&lt;T&gt;(T[] array, T value)
+arrayRemoveAt&lt;T&gt;(T[] array, int index)
+arrayContains&lt;T&gt;(T[] array, T value)
+arrayIndexOf&lt;T&gt;(T[] array, T value)
+arrayCopy&lt;T&gt;(T[] array)
+arrayReverse&lt;T&gt;(T[] array)
+arraySort&lt;T&gt;(T[] array)
+arrayShuffle&lt;T&gt;(T[] array)
+arrayClear&lt;T&gt;(T[] array)
+arrayResize&lt;T&gt;(T[] array, int length)
+values.count
+values.total
+values.first
+values.last
+values.high
+values.low
+arrayOrderAscending&lt;T&gt;(T[] array)
+arrayOrderDescending&lt;T&gt;(T[] array)
+arrayMinIndex&lt;T&gt;(T[] array)
+arrayMaxIndex&lt;T&gt;(T[] array)
+arrayUnique&lt;T&gt;(T[] array)
+arraySlice&lt;T&gt;(T[] array, int start, int count)
+arrayJoin&lt;T&gt;(T[] first, T[] second)
+arrayFind&lt;T&gt;(T[] array, Func&lt;T,bool&gt; condition)
+arrayFilter&lt;T&gt;(T[] array, Func&lt;T,bool&gt; condition)
+arrayAny&lt;T&gt;(T[] array, Func&lt;T,bool&gt; condition)
+arrayAll&lt;T&gt;(T[] array, Func&lt;T,bool&gt; condition)
+arrayOrderBy&lt;T, TKey&gt;(T[] array, Func&lt;T,TKey&gt; property, bool ascending = true)
+arrayOrderBy&lt;T&gt;(T[] array, string property, bool ascending = true)
+values.average
+levelSpeed
+fps
+currentTime
+currentYear
+currentMonth
+currentDay
+currentWeekday
+currentHour
+currentMinute
+currentSecond
+level
+background
+gameEnd()
+lives
+score
+health
+mouseX
+mouseY
+mouseButton
+mouseDown(MouseButton button = MouseButton.Left)
+mouseHeld(MouseButton button = MouseButton.Left)
+mousePressed(MouseButton button = MouseButton.Left)
+mouseReleased(MouseButton button = MouseButton.Left)
+mouseClicked(MouseButton button = MouseButton.Left)
+mouseTapped(MouseButton button = MouseButton.Left)
+mouseDoubleClicked(MouseButton button = MouseButton.Left)
+mouseWheelUp()
+mouseWheelDown()
+mouseWheelLeft()
+mouseWheelRight()
+mouseWheel
+mouseWheelX
+mouseWheelY
+makeColorRgb(int red, int green, int blue)
+makeColorRgba(int red, int green, int blue, int alpha)
+makeColorHsv(int hue, int saturation, int value)
+mergeColor(uint color1, uint color2, double amount)
+colorGetRed(uint color)
+colorGetGreen(uint color)
+colorGetBlue(uint color)
+colorGetAlpha(uint color)
+colorGetHue(uint color)
+colorGetSaturation(uint color)
+colorGetValue(uint color)
+displayGetWidth()
+displayGetHeight()
+displayGetColorDepth()
+displayGetFrequency()
+displaySetSize(int width,int height)
+displaySetColorDepth(int coldepth)
+displaySetFrequency(double frequency)
+displaySetAll(int width,int height,double frequency,int coldepth)
+displayTestAll(int width,int height,double frequency,int coldepth)
+displayReset()
+displayMouseGetX()
+displayMouseGetY()
+displayMouseSet(float x,float y)
+windowSetVisible(bool visible)
+windowGetVisible()
+windowSetFullscreen(bool full)
+windowGetFullscreen()
+windowSetShowBorder(bool show)
+windowGetShowBorder()
+windowSetShowIcons(bool show)
+windowGetShowIcons()
+windowSetStayOnTop(bool stay)
+windowGetStayOnTop()
+windowSetSizeable(bool sizeable)
+windowGetSizeable()
+windowSetCaption(string caption)
+windowGetCaption()
+windowSetCursor(int cursor)
+windowGetCursor()
+windowSetColor(uint color)
+windowGetColor()
+windowSetRegionScale(float scale,bool adaptWindow=false)
+windowGetRegionScale()
+windowSetPosition(int x,int y)
+windowSetSize(int w,int h)
+windowSetRectangle(int x,int y,int w,int h)
+windowCenter()
+windowDefault()
+windowMouseGetX()
+windowMouseGetY()
+windowMouseSet(float x,float y)
+windowGetX()
+windowGetY()
+windowGetWidth()
+windowGetHeight()
+spriteExists(string sprite)
+levelExists(string level)
+levelGetName(string level)
+fontExists(string font)
+fontGetName(string font)
+fontGetFontName(string font)
+fontGetBold(string font)
+fontGetItalic(string font)
+entityExists(string entity)
+entityGetName(string entity)
+entityGetSprite(string entity)
+entityGetSolid(string entity)
+pathExists(string path)
+pathGetName(string path)
+pathGetKind(string path)
+pathGetClosed(string path)
+pathGetPrecision(string path)
+pathGetNumber(string path)
+pathGetPointX(string path,int n)
+pathGetPointY(string path,int n)
+pathGetPointSpeed(string path,int n)
+pathGetLength(string path)
+pathGetX(string path,double pos)
+pathGetY(string path,double pos)
+pathGetSpeed(string path,double pos)
+soundExists(string sound)
+backgroundExists(string background)
+backgroundGetName(string background)
+backgroundGetWidth(string background)
+backgroundGetHeight(string background)
+spriteSetAlpha(float alpha)
+backgroundSetAlpha(string background, float alpha)
+backgroundSetAlpha(float alpha)
+pathSetKind(string path,int kind)
+pathSetClosed(string path,bool closed)
+pathSetPrecision(string path,int precision)
+pathAdd()
+pathDelete(string path)
+pathDuplicate(string path)
+pathAssign(string destination,string source)
+pathAppend(string destination,string source)
+pathAddPoint(string path,float x,float y,float speed=100)
+pathInsertPoint(string path,int n,float x,float y,float speed=100)
+pathChangePoint(string path,int n,float x,float y,float speed=100)
+pathDeletePoint(string path,int n)
+pathClearPoints(string path)
+pathReverse(string path)
+pathMirror(string path)
+pathFlip(string path)
+pathRotate(string path,float angle)
+pathScale(string path,float xscale,float yscale)
+pathShift(string path,float xshift,float yshift)
+entityDepth
+</pre></div>
+            </div>
+        </div>
+
+        <footer class="col-md-12">
+            <hr>
+            <p>Documentation built with <a href="https://www.mkdocs.org/">MkDocs</a>.</p>
+        </footer>
+        <script src="js/bootstrap.bundle.min.js"></script>
+        <script>
+            var base_url = ".",
+                shortcuts = {"help": 191, "next": 78, "previous": 80, "search": 83};
+        </script>
+        <script src="js/base.js"></script>
+        <script src="manual-search.js"></script>
+
+        <div class="modal" id="mkdocs_keyboard_modal" tabindex="-1" role="dialog" aria-labelledby="keyboardModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="keyboardModalLabel">Keyboard Shortcuts</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th style="width: 20%;">Keys</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="help shortcut"><kbd>?</kbd></td>
+                    <td>Open this help</td>
+                  </tr>
+                  <tr>
+                    <td class="next shortcut"><kbd>n</kbd></td>
+                    <td>Next page</td>
+                  </tr>
+                  <tr>
+                    <td class="prev shortcut"><kbd>p</kbd></td>
+                    <td>Previous page</td>
+                  </tr>
+                  <tr>
+                    <td class="search shortcut"><kbd>s</kbd></td>
+                    <td>Search</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div>
+
+    </body>
+</html>
