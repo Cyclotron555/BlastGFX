@@ -1,0 +1,3 @@
+if KeyPressed(Key.Space) : PathExit("patrol");
+if KeyPressed(Key.P) : PathTravelPause();
+if KeyPressed(Key.C) : PathTravelContinue();

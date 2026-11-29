@@ -1,0 +1,11 @@
+build/
+**/bin/
+**/obj/
+work/
+HANDOFF.md
+.env
+.env.*
+*.log
+core
+core.*
+**/Multiplayer.ini

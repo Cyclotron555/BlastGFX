@@ -1,0 +1,5 @@
+CreateEntity("mask_player", 100, 300);
+CreateEntity("strawberry", 30, 20);
+CreateEntity("strawberry_physics", 440, 120);
+CreateEntity("strawberry_physics", 850, 520);
+CreateEntity("strawberry_physics", 850, 20);

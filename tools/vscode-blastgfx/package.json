@@ -1,0 +1,35 @@
+{
+  "name": "blastgfx-code",
+  "displayName": "BlastGFX Code",
+  "description": "Command completion and parameter help for BlastGFX event code.",
+  "version": "0.1.27",
+  "publisher": "blastgfx",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:blastgfx"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "blastgfx",
+        "aliases": [
+          "BlastGFX"
+        ],
+        "extensions": [
+          ".code"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "blastgfx",
+        "scopeName": "source.blastgfx",
+        "path": "./syntaxes/blastgfx.tmLanguage.json"
+      }
+    ]
+  }
+}

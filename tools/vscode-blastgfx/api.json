@@ -1,0 +1,1926 @@
+{
+  "commands": [
+    {
+      "name": "Move",
+      "parameters": "float dx, float dy",
+      "help": "Move immediately by an offset in pixels."
+    },
+    {
+      "name": "SetPosition",
+      "parameters": "float x, float y",
+      "help": "Set the position in Level pixels."
+    },
+    {
+      "name": "SetVelocity",
+      "parameters": "float x, float y",
+      "help": "Set horizontal and vertical velocity in pixels per second."
+    },
+    {
+      "name": "Stop",
+      "parameters": "",
+      "help": "Stop movement and cancel the point target."
+    },
+    {
+      "name": "DistanceTo",
+      "parameters": "float x, float y",
+      "help": "Return the distance to a point, in pixels."
+    },
+    {
+      "name": "MoveTowardsPoint",
+      "parameters": "float x, float y, float speed",
+      "help": "Move continuously to a point at pixels per second; stop on arrival. A later Speed assignment overrides the speed."
+    },
+    {
+      "name": "SetMotion",
+      "parameters": "float direction, float speed",
+      "help": "Set movement angle in degrees and speed in pixels per second."
+    },
+    {
+      "name": "AddMotion",
+      "parameters": "float direction, float speed",
+      "help": "Add velocity along an angle in degrees."
+    },
+    {
+      "name": "MoveTowardsDirection",
+      "parameters": "float direction, float distance",
+      "help": "Move immediately along an angle by a distance in pixels."
+    },
+    {
+      "name": "DirectionTo",
+      "parameters": "float x, float y",
+      "help": "Return the angle to a point in degrees."
+    },
+    {
+      "name": "SnapToGrid",
+      "parameters": "float cellWidth, float cellHeight",
+      "help": "Snap to the nearest grid point."
+    },
+    {
+      "name": "WrapPosition",
+      "parameters": "float left, float top, float right, float bottom",
+      "help": "Wrap the position inside these Level boundaries."
+    },
+    {
+      "name": "KeyDown",
+      "parameters": "Key key",
+      "help": "True while the physical key is held."
+    },
+    {
+      "name": "KeyPressed",
+      "parameters": "Key key",
+      "help": "True on the frame the key goes down."
+    },
+    {
+      "name": "KeyReleased",
+      "parameters": "Key key",
+      "help": "True on the frame the key goes up."
+    },
+    {
+      "name": "KeyTapped",
+      "parameters": "Key key",
+      "help": "True after a press and release within 250 milliseconds."
+    },
+    {
+      "name": "SetTimer",
+      "parameters": "string name, double seconds",
+      "help": "Start or replace a named one-shot timer; delay must be positive."
+    },
+    {
+      "name": "CancelTimer",
+      "parameters": "string name",
+      "help": "Cancel a timer; returns whether one was removed."
+    },
+    {
+      "name": "IsTimerActive",
+      "parameters": "string name",
+      "help": "Check whether a timer is active."
+    },
+    {
+      "name": "GetTimerRemaining",
+      "parameters": "string name",
+      "help": "Return remaining seconds, or zero when inactive."
+    },
+    {
+      "name": "CreateEntity",
+      "parameters": "string entity, float x, float y",
+      "help": "Create a named entity from Level creation code."
+    },
+    {
+      "name": "InstanceTotal",
+      "parameters": "string entity",
+      "help": "Return the number of instances with this exact Entity resource name; zero if none."
+    },
+    {
+      "name": "AssignPath",
+      "parameters": "string path, float speed, int startPoint",
+      "help": "Start a saved Level path at a one-based control point. Speed is pixels per second; negative travels backward."
+    },
+    {
+      "name": "PathExit",
+      "parameters": "string path",
+      "help": "Exit this named path at the current position."
+    },
+    {
+      "name": "PathTravelPause",
+      "parameters": "",
+      "help": "Pause path movement, preserving progress and speed."
+    },
+    {
+      "name": "PathTravelContinue",
+      "parameters": "",
+      "help": "Resume the paused path without restarting."
+    },
+    {
+      "name": "MouseDown",
+      "parameters": "MouseButton button",
+      "help": "True while held, including first frame."
+    },
+    {
+      "name": "MousePressed",
+      "parameters": "MouseButton button",
+      "help": "True on initial press frame."
+    },
+    {
+      "name": "MouseReleased",
+      "parameters": "MouseButton button",
+      "help": "True on release frame."
+    },
+    {
+      "name": "MouseTapped",
+      "parameters": "MouseButton button",
+      "help": "True on release after at most 250 ms."
+    },
+    {
+      "name": "RandomRange",
+      "parameters": "int min, int max",
+      "help": "Returns a random integer including both limits. Example: var number = RandomRange(0, 10);"
+    },
+    {
+      "name": "Sprite",
+      "parameters": "string sprite, int row, int firstColumn, int lastColumn = 0",
+      "help": "Assign a Sprite sheet. Sprite(\"s1\") uses saved settings; Sprite(\"s1\", 3, 1) selects one frame; Sprite(\"s1\", 3, 1, 6) animates an inclusive range. Row and columns start at 1; supply row and firstColumn together."
+    },
+    {
+      "name": "FindEntity",
+      "parameters": "string entity",
+      "help": "Returns first matching instance in current Level or null. Example: var enemy = this.FindEntity(\"enemy\");"
+    },
+    {
+      "name": "FindEntities",
+      "parameters": "string entity",
+      "help": "Returns array of all matching instances in current Level, in creation order."
+    },
+    {
+      "name": "randomChoiceInt",
+      "parameters": "params int[] numbers",
+      "help": "Pick one of any number of supplied integers. var number = this.randomChoiceInt(5, 20, 80); Each position has equal probability."
+    },
+    {
+      "name": "RandomEntity",
+      "parameters": "params EntityScript[] entities",
+      "help": "Pick an existing entity reference: var chosen = this.RandomEntity(enemy1, enemy2); Accepts a nonempty FindEntities array. Null choices raise an error."
+    },
+    {
+      "name": "Abs",
+      "parameters": "double x",
+      "help": "Absolute value.",
+      "scope": "math"
+    },
+    {
+      "name": "Sign",
+      "parameters": "double x",
+      "help": "Returns -1, 0 or 1; NaN raises an error.",
+      "scope": "math"
+    },
+    {
+      "name": "Round",
+      "parameters": "double x",
+      "help": "Nearest whole number; exact halves round to even.",
+      "scope": "math"
+    },
+    {
+      "name": "Floor",
+      "parameters": "double x",
+      "help": "Round down toward negative infinity.",
+      "scope": "math"
+    },
+    {
+      "name": "Ceil",
+      "parameters": "double x",
+      "help": "Round up toward positive infinity.",
+      "scope": "math"
+    },
+    {
+      "name": "Frac",
+      "parameters": "double x",
+      "help": "Fractional part, preserving the sign: Frac(-2.75) = -0.75.",
+      "scope": "math"
+    },
+    {
+      "name": "Sqrt",
+      "parameters": "double x",
+      "help": "Square root; negative inputs return NaN.",
+      "scope": "math"
+    },
+    {
+      "name": "Sqr",
+      "parameters": "double x",
+      "help": "Square: x multiplied by itself.",
+      "scope": "math"
+    },
+    {
+      "name": "Power",
+      "parameters": "double x, double n",
+      "help": "x raised to power n.",
+      "scope": "math"
+    },
+    {
+      "name": "Exp",
+      "parameters": "double x",
+      "help": "e raised to power x.",
+      "scope": "math"
+    },
+    {
+      "name": "Ln",
+      "parameters": "double x",
+      "help": "Natural logarithm, base e.",
+      "scope": "math"
+    },
+    {
+      "name": "Log2",
+      "parameters": "double x",
+      "help": "Base-2 logarithm.",
+      "scope": "math"
+    },
+    {
+      "name": "Log10",
+      "parameters": "double x",
+      "help": "Base-10 logarithm.",
+      "scope": "math"
+    },
+    {
+      "name": "LogN",
+      "parameters": "double n, double x",
+      "help": "Logarithm of x in base n; base comes first.",
+      "scope": "math"
+    },
+    {
+      "name": "Sin",
+      "parameters": "double x",
+      "help": "Sine; input in radians.",
+      "scope": "math"
+    },
+    {
+      "name": "Cos",
+      "parameters": "double x",
+      "help": "Cosine; input in radians.",
+      "scope": "math"
+    },
+    {
+      "name": "Tan",
+      "parameters": "double x",
+      "help": "Tangent; input in radians.",
+      "scope": "math"
+    },
+    {
+      "name": "ArcSin",
+      "parameters": "double x",
+      "help": "Inverse sine, radians; input must be from -1 through 1.",
+      "scope": "math"
+    },
+    {
+      "name": "ArcCos",
+      "parameters": "double x",
+      "help": "Inverse cosine, radians; input must be from -1 through 1.",
+      "scope": "math"
+    },
+    {
+      "name": "ArcTan",
+      "parameters": "double x",
+      "help": "Inverse tangent, radians.",
+      "scope": "math"
+    },
+    {
+      "name": "ArcTan2",
+      "parameters": "double y, double x",
+      "help": "Quadrant-aware angle in radians; y comes first.",
+      "scope": "math"
+    },
+    {
+      "name": "DegToRad",
+      "parameters": "double x",
+      "help": "Convert degrees to radians.",
+      "scope": "math"
+    },
+    {
+      "name": "RadToDeg",
+      "parameters": "double x",
+      "help": "Convert radians to degrees.",
+      "scope": "math"
+    },
+    {
+      "name": "PointDistance",
+      "parameters": "double x1, double y1, double x2, double y2",
+      "help": "Straight-line distance between two points. Level coordinates return pixels. Example: var distance = this.PointDistance(0, 0, 3, 4); // 5",
+      "scope": "math"
+    },
+    {
+      "name": "Chr",
+      "parameters": "int value",
+      "help": "ASCII code 0\u2013127 to a one-character string.",
+      "scope": "math"
+    },
+    {
+      "name": "Ord",
+      "parameters": "string text",
+      "help": "ASCII code of the first character; text must be nonempty and start with ASCII.",
+      "scope": "math"
+    },
+    {
+      "name": "Real",
+      "parameters": "string text",
+      "help": "Parse a finite number using a decimal dot and optional sign/exponent.",
+      "scope": "math"
+    },
+    {
+      "name": "String",
+      "parameters": "double value",
+      "help": "Finite number to text: no decimals for an integer, two otherwise.",
+      "scope": "math"
+    },
+    {
+      "name": "StringFormat",
+      "parameters": "double value, int total, int decimals",
+      "help": "Fixed decimal places and minimum total width, padded on the left with spaces.",
+      "scope": "math"
+    },
+    {
+      "name": "stringPos",
+      "parameters": "string substring, string text",
+      "help": "First match position, starting at 1; 0 when missing.",
+      "scope": "math"
+    },
+    {
+      "name": "stringCopy",
+      "parameters": "string text, int index, int count",
+      "help": "Copy up to count characters, beginning at 1-based index.",
+      "scope": "math"
+    },
+    {
+      "name": "stringCharAt",
+      "parameters": "string text, int index",
+      "help": "Character at a 1-based position, or empty text past the end.",
+      "scope": "math"
+    },
+    {
+      "name": "stringDelete",
+      "parameters": "string text, int index, int count",
+      "help": "Return text with up to count characters removed.",
+      "scope": "math"
+    },
+    {
+      "name": "stringInsert",
+      "parameters": "string substring, string text, int index",
+      "help": "Insert substring before a 1-based position; positions past the end append.",
+      "scope": "math"
+    },
+    {
+      "name": "stringReplace",
+      "parameters": "string text, string substring, string replacement",
+      "help": "Replace the first occurrence only.",
+      "scope": "math"
+    },
+    {
+      "name": "stringReplaceAll",
+      "parameters": "string text, string substring, string replacement",
+      "help": "Replace every non-overlapping occurrence.",
+      "scope": "math"
+    },
+    {
+      "name": "stringCount",
+      "parameters": "string substring, string text",
+      "help": "Count non-overlapping occurrences.",
+      "scope": "math"
+    },
+    {
+      "name": "stringLower",
+      "parameters": "string text",
+      "help": "Lowercase copy using invariant case rules.",
+      "scope": "math"
+    },
+    {
+      "name": "stringUpper",
+      "parameters": "string text",
+      "help": "Uppercase copy using invariant case rules.",
+      "scope": "math"
+    },
+    {
+      "name": "stringRepeat",
+      "parameters": "string text, int count",
+      "help": "Repeat text count times.",
+      "scope": "math"
+    },
+    {
+      "name": "stringLetters",
+      "parameters": "string text",
+      "help": "Keep Unicode letters only.",
+      "scope": "math"
+    },
+    {
+      "name": "stringDigits",
+      "parameters": "string text",
+      "help": "Keep Unicode decimal digits only.",
+      "scope": "math"
+    },
+    {
+      "name": "stringLettersDigits",
+      "parameters": "string text",
+      "help": "Keep Unicode letters and decimal digits only.",
+      "scope": "math"
+    },
+    {
+      "name": "dateCurrentDatetime",
+      "parameters": "",
+      "help": "Current local date and time.",
+      "scope": "math"
+    },
+    {
+      "name": "dateCurrentDate",
+      "parameters": "",
+      "help": "Current local date, at midnight.",
+      "scope": "math"
+    },
+    {
+      "name": "dateCurrentTime",
+      "parameters": "",
+      "help": "Current local time, anchored to 0001-01-01.",
+      "scope": "math"
+    },
+    {
+      "name": "dateCreateDatetime",
+      "parameters": "int year, int month, int day, int hour, int minute, int second",
+      "help": "Create a local wall-clock date and time.",
+      "scope": "math"
+    },
+    {
+      "name": "dateCreateDate",
+      "parameters": "int year, int month, int day",
+      "help": "Create a date at midnight.",
+      "scope": "math"
+    },
+    {
+      "name": "dateCreateTime",
+      "parameters": "int hour, int minute, int second",
+      "help": "Create a time anchored to 0001-01-01.",
+      "scope": "math"
+    },
+    {
+      "name": "dateValidDatetime",
+      "parameters": "int year, int month, int day, int hour, int minute, int second",
+      "help": "Whether all supplied date/time components are valid.",
+      "scope": "math"
+    },
+    {
+      "name": "dateValidDate",
+      "parameters": "int year, int month, int day",
+      "help": "Whether the supplied date is valid.",
+      "scope": "math"
+    },
+    {
+      "name": "dateValidTime",
+      "parameters": "int hour, int minute, int second",
+      "help": "Whether the supplied time is valid.",
+      "scope": "math"
+    },
+    {
+      "name": "dateIncYear",
+      "parameters": "DateTime date, int amount",
+      "help": "Return a new date shifted by the given integer year count; negative amounts go backward.",
+      "scope": "math"
+    },
+    {
+      "name": "dateIncMonth",
+      "parameters": "DateTime date, int amount",
+      "help": "Return a new date shifted by the given integer month count; negative amounts go backward.",
+      "scope": "math"
+    },
+    {
+      "name": "dateIncWeek",
+      "parameters": "DateTime date, int amount",
+      "help": "Return a new date shifted by the given integer week count; negative amounts go backward.",
+      "scope": "math"
+    },
+    {
+      "name": "dateIncDay",
+      "parameters": "DateTime date, int amount",
+      "help": "Return a new date shifted by the given integer day count; negative amounts go backward.",
+      "scope": "math"
+    },
+    {
+      "name": "dateIncHour",
+      "parameters": "DateTime date, int amount",
+      "help": "Return a new date shifted by the given integer hour count; negative amounts go backward.",
+      "scope": "math"
+    },
+    {
+      "name": "dateIncMinute",
+      "parameters": "DateTime date, int amount",
+      "help": "Return a new date shifted by the given integer minute count; negative amounts go backward.",
+      "scope": "math"
+    },
+    {
+      "name": "dateIncSecond",
+      "parameters": "DateTime date, int amount",
+      "help": "Return a new date shifted by the given integer second count; negative amounts go backward.",
+      "scope": "math"
+    },
+    {
+      "name": "dateGetYear",
+      "parameters": "DateTime date",
+      "help": "Calendar year.",
+      "scope": "math"
+    },
+    {
+      "name": "dateGetMonth",
+      "parameters": "DateTime date",
+      "help": "Month, 1 through 12.",
+      "scope": "math"
+    },
+    {
+      "name": "dateGetWeek",
+      "parameters": "DateTime date",
+      "help": "ISO week, 1 through 53; use ISO rules at year boundaries.",
+      "scope": "math"
+    },
+    {
+      "name": "dateGetDay",
+      "parameters": "DateTime date",
+      "help": "Day of month, starting at 1.",
+      "scope": "math"
+    },
+    {
+      "name": "dateGetHour",
+      "parameters": "DateTime date",
+      "help": "Hour, 0 through 23.",
+      "scope": "math"
+    },
+    {
+      "name": "dateGetMinute",
+      "parameters": "DateTime date",
+      "help": "Minute, 0 through 59.",
+      "scope": "math"
+    },
+    {
+      "name": "dateGetSecond",
+      "parameters": "DateTime date",
+      "help": "Second, 0 through 59.",
+      "scope": "math"
+    },
+    {
+      "name": "dateGetWeekday",
+      "parameters": "DateTime date",
+      "help": "Sunday=0 through Saturday=6.",
+      "scope": "math"
+    },
+    {
+      "name": "dateGetDayOfYear",
+      "parameters": "DateTime date",
+      "help": "Day of year, starting at 1.",
+      "scope": "math"
+    },
+    {
+      "name": "dateGetHourOfYear",
+      "parameters": "DateTime date",
+      "help": "Completed hours since January 1 midnight, starting at 0.",
+      "scope": "math"
+    },
+    {
+      "name": "dateGetMinuteOfYear",
+      "parameters": "DateTime date",
+      "help": "Completed minutes since January 1 midnight, starting at 0.",
+      "scope": "math"
+    },
+    {
+      "name": "dateGetSecondOfYear",
+      "parameters": "DateTime date",
+      "help": "Completed seconds since January 1 midnight, starting at 0.",
+      "scope": "math"
+    },
+    {
+      "name": "dateYearSpan",
+      "parameters": "DateTime date1, DateTime date2",
+      "help": "Nonnegative fractional year difference. Uses average calendar units, not anniversary counting.",
+      "scope": "math"
+    },
+    {
+      "name": "dateMonthSpan",
+      "parameters": "DateTime date1, DateTime date2",
+      "help": "Nonnegative fractional month difference. Uses average calendar units, not anniversary counting.",
+      "scope": "math"
+    },
+    {
+      "name": "dateWeekSpan",
+      "parameters": "DateTime date1, DateTime date2",
+      "help": "Nonnegative fractional week difference.",
+      "scope": "math"
+    },
+    {
+      "name": "dateDaySpan",
+      "parameters": "DateTime date1, DateTime date2",
+      "help": "Nonnegative fractional day difference.",
+      "scope": "math"
+    },
+    {
+      "name": "dateHourSpan",
+      "parameters": "DateTime date1, DateTime date2",
+      "help": "Nonnegative fractional hour difference.",
+      "scope": "math"
+    },
+    {
+      "name": "dateMinuteSpan",
+      "parameters": "DateTime date1, DateTime date2",
+      "help": "Nonnegative fractional minute difference.",
+      "scope": "math"
+    },
+    {
+      "name": "dateSecondSpan",
+      "parameters": "DateTime date1, DateTime date2",
+      "help": "Nonnegative fractional second difference.",
+      "scope": "math"
+    },
+    {
+      "name": "dateCompareDatetime",
+      "parameters": "DateTime date1, DateTime date2",
+      "help": "Compare full values: -1, 0 or 1.",
+      "scope": "math"
+    },
+    {
+      "name": "dateCompareDate",
+      "parameters": "DateTime date1, DateTime date2",
+      "help": "Compare date parts only: -1, 0 or 1.",
+      "scope": "math"
+    },
+    {
+      "name": "dateCompareTime",
+      "parameters": "DateTime date1, DateTime date2",
+      "help": "Compare time parts only: -1, 0 or 1.",
+      "scope": "math"
+    },
+    {
+      "name": "dateDateOf",
+      "parameters": "DateTime date",
+      "help": "Remove the time, giving midnight.",
+      "scope": "math"
+    },
+    {
+      "name": "dateTimeOf",
+      "parameters": "DateTime date",
+      "help": "Keep time, with date anchored to 0001-01-01.",
+      "scope": "math"
+    },
+    {
+      "name": "dateDatetimeString",
+      "parameters": "DateTime date",
+      "help": "Date and time formatted in the system culture.",
+      "scope": "math"
+    },
+    {
+      "name": "dateDateString",
+      "parameters": "DateTime date",
+      "help": "Date formatted in the system culture.",
+      "scope": "math"
+    },
+    {
+      "name": "dateTimeString",
+      "parameters": "DateTime date",
+      "help": "Time formatted in the system culture.",
+      "scope": "math"
+    },
+    {
+      "name": "dateDaysInMonth",
+      "parameters": "DateTime date",
+      "help": "Days in the given month.",
+      "scope": "math"
+    },
+    {
+      "name": "dateDaysInYear",
+      "parameters": "DateTime date",
+      "help": "Days in the given year.",
+      "scope": "math"
+    },
+    {
+      "name": "dateLeapYear",
+      "parameters": "DateTime date",
+      "help": "Whether the year is a leap year.",
+      "scope": "math"
+    },
+    {
+      "name": "dateIsToday",
+      "parameters": "DateTime date",
+      "help": "Whether the date is today in the system time zone.",
+      "scope": "math"
+    },
+    {
+      "name": "placeFree",
+      "parameters": "float x, float y",
+      "help": "True when this entity mask at (x,y) overlaps no other Solid entity or demo floor. Query only; use in Game Loop."
+    },
+    {
+      "name": "entityDestroy",
+      "parameters": "",
+      "help": "Destroy this instance, removing it from rendering, collisions and physics. Repeated calls are harmless."
+    },
+    {
+      "name": "entityChange",
+      "parameters": "EntityScript oldEntity, string newEntity",
+      "help": "Replace an instance with an existing Entity resource. Returns its new reference; keeps position/velocity and runs new On Spawn."
+    },
+    {
+      "name": "entityCount",
+      "parameters": "string entity",
+      "help": "Returns int: number of live instances of an Entity type in this Level. Accepts a resource name, reference (same type), or this.all for the total."
+    },
+    {
+      "name": "entityReturnArray",
+      "parameters": "string entity",
+      "help": "Array of all live matching instances in this Level, in creation order. Accepts name, instance reference (same type), or this.all. Use .Length and [0]."
+    },
+    {
+      "name": "arrayLength",
+      "parameters": "T[] array",
+      "help": "Number of elements; returns int.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayGet",
+      "parameters": "T[] array, int index",
+      "help": "Return the element at a zero-based index.",
+      "scope": "math"
+    },
+    {
+      "name": "arraySet",
+      "parameters": "T[] array, int index, T value",
+      "help": "Change an existing slot in place; returns nothing.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayAdd",
+      "parameters": "T[] array, T value",
+      "help": "Return a new array with value appended.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayInsert",
+      "parameters": "T[] array, int index, T value",
+      "help": "Return a new array with value inserted before index; Length appends.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayRemove",
+      "parameters": "T[] array, T value",
+      "help": "Return a new array with the first matching value removed.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayRemoveAt",
+      "parameters": "T[] array, int index",
+      "help": "Return a new array with the indexed slot removed.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayContains",
+      "parameters": "T[] array, T value",
+      "help": "Whether a matching value exists; returns bool.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayIndexOf",
+      "parameters": "T[] array, T value",
+      "help": "First matching index; -1 when missing.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayCopy",
+      "parameters": "T[] array",
+      "help": "Return a shallow copy of the array.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayReverse",
+      "parameters": "T[] array",
+      "help": "Return a copy in reverse order.",
+      "scope": "math"
+    },
+    {
+      "name": "arraySort",
+      "parameters": "T[] array",
+      "help": "Return a sorted copy, ascending. Numbers or other comparable values; strings use ordinal order.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayShuffle",
+      "parameters": "T[] array",
+      "help": "Return a randomly shuffled copy.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayClear",
+      "parameters": "T[] array",
+      "help": "Return an empty array of the same element type.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayResize",
+      "parameters": "T[] array, int length",
+      "help": "Return a copy at the new length; added slots have default values.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayOrderAscending",
+      "parameters": "T[] array",
+      "help": "Return a sorted copy from lowest to highest. Numeric/comparable arrays; strings use ordinal order.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayOrderDescending",
+      "parameters": "T[] array",
+      "help": "Return a sorted copy from highest to lowest, preserving the original array.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayMinIndex",
+      "parameters": "T[] array",
+      "help": "Index of the lowest numeric value; first tie wins; -1 for empty.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayMaxIndex",
+      "parameters": "T[] array",
+      "help": "Index of the highest numeric value; first tie wins; -1 for empty.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayUnique",
+      "parameters": "T[] array",
+      "help": "Return a copy without duplicates, keeping first-occurrence order.",
+      "scope": "math"
+    },
+    {
+      "name": "arraySlice",
+      "parameters": "T[] array, int start, int count",
+      "help": "Copy a section from a zero-based start; count is shortened at the end.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayJoin",
+      "parameters": "T[] first, T[] second",
+      "help": "Return one new array with both arrays joined in order.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayFind",
+      "parameters": "T[] array, Func<T,bool> condition",
+      "help": "Return the first matching value, or default(T) when missing.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayFilter",
+      "parameters": "T[] array, Func<T,bool> condition",
+      "help": "Return all values matching the condition in their original order.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayAny",
+      "parameters": "T[] array, Func<T,bool> condition",
+      "help": "True if any value matches; false for empty.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayAll",
+      "parameters": "T[] array, Func<T,bool> condition",
+      "help": "True if every value matches; true for empty.",
+      "scope": "math"
+    },
+    {
+      "name": "arrayOrderBy",
+      "parameters": "T[] array, Func<T,TKey> property, bool ascending = true",
+      "help": "Stable ordered copy using a property/calculated key. Set ascending false to reverse.",
+      "scope": "math"
+    },
+    {
+      "name": "gameEnd",
+      "parameters": "",
+      "help": "Stop the whole running game; inside BlastGFX closes the preview and returns to editing.",
+      "scope": "math"
+    },
+    {
+      "name": "mouseDown",
+      "parameters": "MouseButton button = MouseButton.Left",
+      "help": "True while the button is held, including its first frame."
+    },
+    {
+      "name": "mouseHeld",
+      "parameters": "MouseButton button = MouseButton.Left",
+      "help": "Same held-state check as mouseDown."
+    },
+    {
+      "name": "mousePressed",
+      "parameters": "MouseButton button = MouseButton.Left",
+      "help": "True on the initial press frame."
+    },
+    {
+      "name": "mouseReleased",
+      "parameters": "MouseButton button = MouseButton.Left",
+      "help": "True on release of a tracked press."
+    },
+    {
+      "name": "mouseClicked",
+      "parameters": "MouseButton button = MouseButton.Left",
+      "help": "True when a tracked press is released, regardless of hold duration."
+    },
+    {
+      "name": "mouseTapped",
+      "parameters": "MouseButton button = MouseButton.Left",
+      "help": "True on release after at most 250 milliseconds."
+    },
+    {
+      "name": "mouseDoubleClicked",
+      "parameters": "MouseButton button = MouseButton.Left",
+      "help": "True on the second press of an SDL-recognized double-click."
+    },
+    {
+      "name": "mouseWheelUp",
+      "parameters": "",
+      "help": "True when the net vertical wheel movement this frame is positive."
+    },
+    {
+      "name": "mouseWheelDown",
+      "parameters": "",
+      "help": "True when the net vertical wheel movement this frame is negative."
+    },
+    {
+      "name": "mouseWheelLeft",
+      "parameters": "",
+      "help": "True when the net horizontal wheel movement this frame is negative."
+    },
+    {
+      "name": "mouseWheelRight",
+      "parameters": "",
+      "help": "True when the net horizontal wheel movement this frame is positive."
+    },
+    {
+      "name": "makeColorRgb",
+      "parameters": "int red, int green, int blue",
+      "help": "Create an opaque RGBA color; channels 0\u2013255.",
+      "scope": "math"
+    },
+    {
+      "name": "makeColorRgba",
+      "parameters": "int red, int green, int blue, int alpha",
+      "help": "Create a packed 0xRRGGBBAA color; channels 0\u2013255.",
+      "scope": "math"
+    },
+    {
+      "name": "makeColorHsv",
+      "parameters": "int hue, int saturation, int value",
+      "help": "Create an opaque color from HSV channels 0\u2013255.",
+      "scope": "math"
+    },
+    {
+      "name": "mergeColor",
+      "parameters": "uint color1, uint color2, double amount",
+      "help": "Interpolate RGBA channels; amount 0\u20131.",
+      "scope": "math"
+    },
+    {
+      "name": "colorGetRed",
+      "parameters": "uint color",
+      "help": "Return the red channel, 0\u2013255.",
+      "scope": "math"
+    },
+    {
+      "name": "colorGetGreen",
+      "parameters": "uint color",
+      "help": "Return the green channel, 0\u2013255.",
+      "scope": "math"
+    },
+    {
+      "name": "colorGetBlue",
+      "parameters": "uint color",
+      "help": "Return the blue channel, 0\u2013255.",
+      "scope": "math"
+    },
+    {
+      "name": "colorGetAlpha",
+      "parameters": "uint color",
+      "help": "Return the alpha channel, 0\u2013255.",
+      "scope": "math"
+    },
+    {
+      "name": "colorGetHue",
+      "parameters": "uint color",
+      "help": "Return the hue channel, 0\u2013255.",
+      "scope": "math"
+    },
+    {
+      "name": "colorGetSaturation",
+      "parameters": "uint color",
+      "help": "Return the saturation channel, 0\u2013255.",
+      "scope": "math"
+    },
+    {
+      "name": "colorGetValue",
+      "parameters": "uint color",
+      "help": "Return the value channel, 0\u2013255.",
+      "scope": "math"
+    },
+    {
+      "name": "displayGetWidth",
+      "parameters": "",
+      "help": "Current monitor width in physical pixels.",
+      "scope": "math"
+    },
+    {
+      "name": "displayGetHeight",
+      "parameters": "",
+      "help": "Current monitor height in physical pixels.",
+      "scope": "math"
+    },
+    {
+      "name": "displayGetColorDepth",
+      "parameters": "",
+      "help": "Monitor pixel-format depth in bits.",
+      "scope": "math"
+    },
+    {
+      "name": "displayGetFrequency",
+      "parameters": "",
+      "help": "Current monitor refresh rate in Hz.",
+      "scope": "math"
+    },
+    {
+      "name": "displaySetSize",
+      "parameters": "int width,int height",
+      "help": "Request a supported exclusive fullscreen size; false in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "displaySetColorDepth",
+      "parameters": "int coldepth",
+      "help": "Request a supported fullscreen color depth.",
+      "scope": "math"
+    },
+    {
+      "name": "displaySetFrequency",
+      "parameters": "double frequency",
+      "help": "Request a supported fullscreen refresh rate.",
+      "scope": "math"
+    },
+    {
+      "name": "displaySetAll",
+      "parameters": "int width,int height,double frequency,int coldepth",
+      "help": "Request a supported fullscreen mode; -1 keeps a current value.",
+      "scope": "math"
+    },
+    {
+      "name": "displayTestAll",
+      "parameters": "int width,int height,double frequency,int coldepth",
+      "help": "Check a mode without applying it; -1 keeps a current value.",
+      "scope": "math"
+    },
+    {
+      "name": "displayReset",
+      "parameters": "",
+      "help": "Restore the startup display/window mode; standalone only.",
+      "scope": "math"
+    },
+    {
+      "name": "displayMouseGetX",
+      "parameters": "",
+      "help": "Global desktop pointer X coordinate.",
+      "scope": "math"
+    },
+    {
+      "name": "displayMouseGetY",
+      "parameters": "",
+      "help": "Global desktop pointer Y coordinate.",
+      "scope": "math"
+    },
+    {
+      "name": "displayMouseSet",
+      "parameters": "float x,float y",
+      "help": "Request a global pointer warp; returns OS support/success.",
+      "scope": "math"
+    },
+    {
+      "name": "windowSetVisible",
+      "parameters": "bool visible",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowGetVisible",
+      "parameters": "",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowSetFullscreen",
+      "parameters": "bool full",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowGetFullscreen",
+      "parameters": "",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowSetShowBorder",
+      "parameters": "bool show",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowGetShowBorder",
+      "parameters": "",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowSetShowIcons",
+      "parameters": "bool show",
+      "help": "Unsupported independently by SDL: returns false.",
+      "scope": "math"
+    },
+    {
+      "name": "windowGetShowIcons",
+      "parameters": "",
+      "help": "Whether a windowed decorated title bar is configured; individual buttons depend on the OS.",
+      "scope": "math"
+    },
+    {
+      "name": "windowSetStayOnTop",
+      "parameters": "bool stay",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowGetStayOnTop",
+      "parameters": "",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowSetSizeable",
+      "parameters": "bool sizeable",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowGetSizeable",
+      "parameters": "",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowSetCaption",
+      "parameters": "string caption",
+      "help": "Set the running game caption; does not change the saved title.",
+      "scope": "math"
+    },
+    {
+      "name": "windowGetCaption",
+      "parameters": "",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowSetCursor",
+      "parameters": "int cursor",
+      "help": "Select SDL system cursor 0\u201319; 0 arrow, 3 crosshair, 11 hand.",
+      "scope": "math"
+    },
+    {
+      "name": "windowGetCursor",
+      "parameters": "",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowSetColor",
+      "parameters": "uint color",
+      "help": "Set RGBA window clear color outside the Level area.",
+      "scope": "math"
+    },
+    {
+      "name": "windowGetColor",
+      "parameters": "",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowSetRegionScale",
+      "parameters": "float scale,bool adaptWindow=false",
+      "help": "0 stretches, negative fits, positive uses a centered scale. Optional resize applies to standalone windows.",
+      "scope": "math"
+    },
+    {
+      "name": "windowGetRegionScale",
+      "parameters": "",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowSetPosition",
+      "parameters": "int x,int y",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowSetSize",
+      "parameters": "int w,int h",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowSetRectangle",
+      "parameters": "int x,int y,int w,int h",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowCenter",
+      "parameters": "",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowDefault",
+      "parameters": "",
+      "help": "Leave fullscreen, restore startup size and center.",
+      "scope": "math"
+    },
+    {
+      "name": "windowMouseGetX",
+      "parameters": "",
+      "help": "Pointer X in client coordinates, before Level scaling.",
+      "scope": "math"
+    },
+    {
+      "name": "windowMouseGetY",
+      "parameters": "",
+      "help": "Pointer Y in client coordinates, before Level scaling.",
+      "scope": "math"
+    },
+    {
+      "name": "windowMouseSet",
+      "parameters": "float x,float y",
+      "help": "Issue a pointer warp in client coordinates; OS may ignore it.",
+      "scope": "math"
+    },
+    {
+      "name": "windowGetX",
+      "parameters": "",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowGetY",
+      "parameters": "",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowGetWidth",
+      "parameters": "",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "windowGetHeight",
+      "parameters": "",
+      "help": "Control/query the running game window. Geometry and decorations are owned by the editor in embedded preview.",
+      "scope": "math"
+    },
+    {
+      "name": "spriteExists",
+      "parameters": "string sprite",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "levelExists",
+      "parameters": "string level",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "levelGetName",
+      "parameters": "string level",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "fontExists",
+      "parameters": "string font",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "fontGetName",
+      "parameters": "string font",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "fontGetFontName",
+      "parameters": "string font",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "fontGetBold",
+      "parameters": "string font",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "fontGetItalic",
+      "parameters": "string font",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "entityExists",
+      "parameters": "string entity",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "entityGetName",
+      "parameters": "string entity",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "entityGetSprite",
+      "parameters": "string entity",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "entityGetSolid",
+      "parameters": "string entity",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "pathExists",
+      "parameters": "string path",
+      "help": "Query the saved resource by name. Path geometry requires a valid path in the current Level; indices start at 0. Speed factors currently return 100, precision returns 16.",
+      "scope": "math"
+    },
+    {
+      "name": "pathGetName",
+      "parameters": "string path",
+      "help": "Inspect a saved or runtime path. Point indices start at 0, position is distance fraction 0\u20131, precision is 1\u20138, speed is percent.",
+      "scope": "math"
+    },
+    {
+      "name": "pathGetKind",
+      "parameters": "string path",
+      "help": "Inspect a saved or runtime path. Point indices start at 0, position is distance fraction 0\u20131, precision is 1\u20138, speed is percent.",
+      "scope": "math"
+    },
+    {
+      "name": "pathGetClosed",
+      "parameters": "string path",
+      "help": "Inspect a saved or runtime path. Point indices start at 0, position is distance fraction 0\u20131, precision is 1\u20138, speed is percent.",
+      "scope": "math"
+    },
+    {
+      "name": "pathGetPrecision",
+      "parameters": "string path",
+      "help": "Inspect a saved or runtime path. Point indices start at 0, position is distance fraction 0\u20131, precision is 1\u20138, speed is percent.",
+      "scope": "math"
+    },
+    {
+      "name": "pathGetNumber",
+      "parameters": "string path",
+      "help": "Inspect a saved or runtime path. Point indices start at 0, position is distance fraction 0\u20131, precision is 1\u20138, speed is percent.",
+      "scope": "math"
+    },
+    {
+      "name": "pathGetPointX",
+      "parameters": "string path,int n",
+      "help": "Inspect a saved or runtime path. Point indices start at 0, position is distance fraction 0\u20131, precision is 1\u20138, speed is percent.",
+      "scope": "math"
+    },
+    {
+      "name": "pathGetPointY",
+      "parameters": "string path,int n",
+      "help": "Inspect a saved or runtime path. Point indices start at 0, position is distance fraction 0\u20131, precision is 1\u20138, speed is percent.",
+      "scope": "math"
+    },
+    {
+      "name": "pathGetPointSpeed",
+      "parameters": "string path,int n",
+      "help": "Inspect a saved or runtime path. Point indices start at 0, position is distance fraction 0\u20131, precision is 1\u20138, speed is percent.",
+      "scope": "math"
+    },
+    {
+      "name": "pathGetLength",
+      "parameters": "string path",
+      "help": "Inspect a saved or runtime path. Point indices start at 0, position is distance fraction 0\u20131, precision is 1\u20138, speed is percent.",
+      "scope": "math"
+    },
+    {
+      "name": "pathGetX",
+      "parameters": "string path,double pos",
+      "help": "Inspect a saved or runtime path. Point indices start at 0, position is distance fraction 0\u20131, precision is 1\u20138, speed is percent.",
+      "scope": "math"
+    },
+    {
+      "name": "pathGetY",
+      "parameters": "string path,double pos",
+      "help": "Inspect a saved or runtime path. Point indices start at 0, position is distance fraction 0\u20131, precision is 1\u20138, speed is percent.",
+      "scope": "math"
+    },
+    {
+      "name": "pathGetSpeed",
+      "parameters": "string path,double pos",
+      "help": "Inspect a saved or runtime path. Point indices start at 0, position is distance fraction 0\u20131, precision is 1\u20138, speed is percent.",
+      "scope": "math"
+    },
+    {
+      "name": "soundExists",
+      "parameters": "string sound",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "backgroundExists",
+      "parameters": "string background",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "backgroundGetName",
+      "parameters": "string background",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "backgroundGetWidth",
+      "parameters": "string background",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "backgroundGetHeight",
+      "parameters": "string background",
+      "help": "Query the saved game resource by name; existence does not validate underlying image/font/audio data.",
+      "scope": "math"
+    },
+    {
+      "name": "spriteSetAlpha",
+      "parameters": "float alpha",
+      "help": "Set this entity sprite opacity from 0 (invisible) through 1 (opaque). Physics/collisions remain active."
+    },
+    {
+      "name": "backgroundSetAlpha",
+      "parameters": "string background, float alpha",
+      "help": "Set loaded/future layers of a background resource to opacity 0\u20131. Overload backgroundSetAlpha(alpha) sets all layers.",
+      "scope": "math"
+    },
+    {
+      "name": "pathSetKind",
+      "parameters": "string path,int kind",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathSetClosed",
+      "parameters": "string path,bool closed",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathSetPrecision",
+      "parameters": "string path,int precision",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathAdd",
+      "parameters": "",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathDelete",
+      "parameters": "string path",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathDuplicate",
+      "parameters": "string path",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathAssign",
+      "parameters": "string destination,string source",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathAppend",
+      "parameters": "string destination,string source",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathAddPoint",
+      "parameters": "string path,float x,float y,float speed=100",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathInsertPoint",
+      "parameters": "string path,int n,float x,float y,float speed=100",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathChangePoint",
+      "parameters": "string path,int n,float x,float y,float speed=100",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathDeletePoint",
+      "parameters": "string path,int n",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathClearPoints",
+      "parameters": "string path",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathReverse",
+      "parameters": "string path",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathMirror",
+      "parameters": "string path",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathFlip",
+      "parameters": "string path",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathRotate",
+      "parameters": "string path,float angle",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathScale",
+      "parameters": "string path,float xscale,float yscale",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "pathShift",
+      "parameters": "string path,float xshift,float yshift",
+      "scope": "math",
+      "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    }
+  ],
+  "properties": {
+    "X": "Position in pixels.",
+    "Y": "Position in pixels.",
+    "SpeedX": "Horizontal pixels per second.",
+    "SpeedY": "Vertical pixels per second.",
+    "Speed": "Movement speed in pixels per second. The last assignment persists.",
+    "Direction": "Movement angle in degrees: 0 right, 90 up, 180 left, 270 down.",
+    "DeltaTime": "Read-only seconds since the last game frame.",
+    "PathSpeed": "Signed pixels per second; overrides AssignPath speed without restarting. Zero pauses movement.",
+    "PathRunning": "Read-only: a path is assigned, including while paused.",
+    "PathPaused": "Read-only: explicitly paused with PathTravelPause.",
+    "PathFinished": "Read-only: the path completed naturally.",
+    "PathEnd": "End behavior: PathEndAction.Stop, Restart, Continue or Reverse.",
+    "PathFacing": "Sprite facing override: PathFacingMode.Keep, Rotate, WalkingRows or FlipHorizontal. Null uses saved path/entity settings.",
+    "MouseX": "Mouse horizontal position in Level pixels.",
+    "MouseY": "Mouse vertical position in Level pixels.",
+    "Grounded": "True when a solid physics contact supports this dynamic body from below; use to gate jumping.",
+    "CurrentSprite": "Name of the requested sprite resource.",
+    "SpriteRow": "Requested row, 1-based; 0 uses saved settings.",
+    "SpriteFirstColumn": "Requested first column, 1-based.",
+    "SpriteLastColumn": "Requested last column, inclusive.",
+    "EntityName": "Read-only Entity resource name for this instance.",
+    "x": "Horizontal position in Level pixels; readable and writable. Same value as X.",
+    "y": "Vertical position in Level pixels; positive downward. Same value as Y.",
+    "direction": "Counterclockwise angle in degrees: 0 right, 90 up, 180 left, 270 down. Alias of Direction.",
+    "speed": "Nonnegative speed in pixels per second, independent of frame rate. Alias of Speed.",
+    "isDestroyed": "Read-only: true after entityDestroy; retained references remain inspectable.",
+    "mouseX": "Read-only mouse horizontal position in Level pixels, accounting for display scaling.",
+    "mouseY": "Read-only mouse vertical position in Level pixels; positive downward.",
+    "mouseButton": "Read-only currently held MouseButton (None when released). For simultaneous buttons use MouseDown(button).",
+    "mouseWheel": "Signed vertical scroll delta this frame; positive up, negative down. Resets every frame.",
+    "mouseWheelX": "Signed horizontal scroll delta this frame; positive right, negative left.",
+    "mouseWheelY": "Same vertical scroll delta as mouseWheel.",
+    "spriteAlpha": "Current entity sprite opacity, 0\u20131 (read-only; use spriteSetAlpha).",
+    "entityDepth": "Draw order: larger behind, smaller in front. Default 0; equal values keep creation order. Does not affect physics."
+  },
+  "keys": [
+    "Unknown",
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z",
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8",
+    "D9",
+    "D0",
+    "Enter",
+    "Escape",
+    "Backspace",
+    "Tab",
+    "Space",
+    "Minus",
+    "Equals",
+    "LeftBracket",
+    "RightBracket",
+    "Backslash",
+    "NonUSHash",
+    "Semicolon",
+    "Apostrophe",
+    "Grave",
+    "Comma",
+    "Period",
+    "Slash",
+    "CapsLock",
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F6",
+    "F7",
+    "F8",
+    "F9",
+    "F10",
+    "F11",
+    "F12",
+    "PrintScreen",
+    "ScrollLock",
+    "Pause",
+    "Insert",
+    "Home",
+    "PageUp",
+    "Delete",
+    "End",
+    "PageDown",
+    "Right",
+    "Left",
+    "Down",
+    "Up",
+    "NumLock",
+    "KeypadDivide",
+    "KeypadMultiply",
+    "KeypadMinus",
+    "KeypadPlus",
+    "KeypadEnter",
+    "Keypad1",
+    "Keypad2",
+    "Keypad3",
+    "Keypad4",
+    "Keypad5",
+    "Keypad6",
+    "Keypad7",
+    "Keypad8",
+    "Keypad9",
+    "Keypad0",
+    "KeypadPeriod",
+    "NonUSBackslash",
+    "Application",
+    "Power",
+    "KeypadEquals",
+    "F13",
+    "F14",
+    "F15",
+    "F16",
+    "F17",
+    "F18",
+    "F19",
+    "F20",
+    "F21",
+    "F22",
+    "F23",
+    "F24",
+    "Execute",
+    "Help",
+    "Menu",
+    "Select",
+    "Stop",
+    "Again",
+    "Undo",
+    "Cut",
+    "Copy",
+    "Paste",
+    "Find",
+    "Mute",
+    "VolumeUp",
+    "VolumeDown",
+    "KeypadComma",
+    "KeypadEqualsas400",
+    "International1",
+    "International2",
+    "International3",
+    "International4",
+    "International5",
+    "International6",
+    "International7",
+    "International8",
+    "International9",
+    "Lang1",
+    "Lang2",
+    "Lang3",
+    "Lang4",
+    "Lang5",
+    "Lang6",
+    "Lang7",
+    "Lang8",
+    "Lang9",
+    "Alterase",
+    "Sysreq",
+    "Cancel",
+    "Clear",
+    "Prior",
+    "Return2",
+    "Separator",
+    "Out",
+    "Oper",
+    "Clearagain",
+    "Crsel",
+    "Exsel",
+    "Keypad00",
+    "Keypad000",
+    "Thousandsseparator",
+    "Decimalseparator",
+    "Currencyunit",
+    "Currencysubunit",
+    "KeypadLeftparen",
+    "KeypadRightparen",
+    "KeypadLeftbrace",
+    "KeypadRightbrace",
+    "KeypadTab",
+    "KeypadBackspace",
+    "KeypadA",
+    "KeypadB",
+    "KeypadC",
+    "KeypadD",
+    "KeypadE",
+    "KeypadF",
+    "KeypadXor",
+    "KeypadPower",
+    "KeypadPercent",
+    "KeypadLess",
+    "KeypadGreater",
+    "KeypadAmpersand",
+    "KeypadDblampersand",
+    "KeypadVerticalbar",
+    "KeypadDblverticalbar",
+    "KeypadColon",
+    "KeypadHash",
+    "KeypadSpace",
+    "KeypadAt",
+    "KeypadExclam",
+    "KeypadMemstore",
+    "KeypadMemrecall",
+    "KeypadMemclear",
+    "KeypadMemadd",
+    "KeypadMemsubtract",
+    "KeypadMemmultiply",
+    "KeypadMemdivide",
+    "KeypadPlusminus",
+    "KeypadClear",
+    "KeypadClearentry",
+    "KeypadBinary",
+    "KeypadOctal",
+    "KeypadDecimal",
+    "KeypadHexadecimal",
+    "LeftControl",
+    "LeftShift",
+    "LeftAlt",
+    "LeftSuper",
+    "RightControl",
+    "RightShift",
+    "RightAlt",
+    "RightSuper",
+    "Mode",
+    "Sleep",
+    "Wake",
+    "ChannelIncrement",
+    "ChannelDecrement",
+    "MediaPlay",
+    "MediaPause",
+    "MediaRecord",
+    "MediaFastForward",
+    "MediaRewind",
+    "MediaNextTrack",
+    "MediaPreviousTrack",
+    "MediaStop",
+    "MediaEject",
+    "MediaPlayPause",
+    "MediaSelect",
+    "AcNew",
+    "AcOpen",
+    "AcClose",
+    "AcExit",
+    "AcSave",
+    "AcPrint",
+    "AcProperties",
+    "AcSearch",
+    "AcHome",
+    "AcBack",
+    "AcForward",
+    "AcStop",
+    "AcRefresh",
+    "AcBookmarks",
+    "Softleft",
+    "Softright",
+    "Call",
+    "Endcall"
+  ],
+  "sharedProperties": {
+    "levelSpeed": "Read/write int: shared configured Game Loop/frame cap, 0 unlimited, 1\u20131000 per second. Does not change movement units or physics timestep.",
+    "fps": "Read-only double: measured drawn frames per second, refreshed about every half second; initially zero.",
+    "currentTime": "Read-only long: monotonic milliseconds since system startup, not wall-clock time.",
+    "currentYear": "Read-only local calendar year.",
+    "currentMonth": "Read-only local month, 1\u201312.",
+    "currentDay": "Read-only local day of month, 1\u201331.",
+    "currentWeekday": "Read-only local weekday: 1 Sunday through 7 Saturday.",
+    "currentHour": "Read-only local hour, 0\u201323.",
+    "currentMinute": "Read-only local minute, 0\u201359.",
+    "currentSecond": "Read-only local second, 0\u201359.",
+    "level": "Current Level resource name (read-only string), for conditions.",
+    "background": "Primary displayed Background resource name (read-only string), or empty when none.",
+    "lives": "Shared read/write integer lives counter; starts at 3 for a new game. Zero does not automatically end the game.",
+    "score": "Shared read/write integer score. Starts at 0 in a new game.",
+    "health": "Shared read/write integer health. Starts at 100. All entities access the same global value; no automatic damage or death.",
+    "colorWhite": "Named packed RGBA color (0xRRGGBBAA).",
+    "colorBlack": "Named packed RGBA color (0xRRGGBBAA).",
+    "colorRed": "Named packed RGBA color (0xRRGGBBAA).",
+    "colorGreen": "Named packed RGBA color (0xRRGGBBAA).",
+    "colorBlue": "Named packed RGBA color (0xRRGGBBAA).",
+    "colorYellow": "Named packed RGBA color (0xRRGGBBAA).",
+    "colorCyan": "Named packed RGBA color (0xRRGGBBAA).",
+    "colorMagenta": "Named packed RGBA color (0xRRGGBBAA).",
+    "colorGray": "Named packed RGBA color (0xRRGGBBAA).",
+    "colorOrange": "Named packed RGBA color (0xRRGGBBAA).",
+    "colorTransparent": "Named packed RGBA color (0xRRGGBBAA)."
+  }
+}

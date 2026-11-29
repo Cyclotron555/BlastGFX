@@ -1,0 +1,1989 @@
+BlastGFX ENGINE — HELP
+Last updated: 2026-11-28
+
+This is the engine's main help file. New commands, properties and events must
+be documented here as they are implemented. Examples describe working features;
+unfinished systems are identified explicitly.
+
+SIMPLE EVENT EDITING — START HERE
+
+Select a saved Entity. Its event rows have Add Code buttons:
+- On Spawn: runs once when this instance appears.
+- Game Loop: runs every game update.
+- Timer: runs when a named timer finishes.
+
+Each Add Code button opens ONLY that event's body in VS Code (or VS Code Insiders).
+There is no embedded code editor. You do not write a class, constructor, override
+or event function declaration. BlastGFX generates those internally when you Run.
+
+In Game Loop, write for example:
+
+    if (KeyPressed(Key.Q))
+    {
+        SetMotion(90, 200);
+    }
+
+    if (KeyReleased(Key.Q))
+    {
+        Stop();
+    }
+
+In On Spawn, write: SetTimer("move", 2);
+In Timer, write:
+
+    if (name == "move")
+    {
+        SetMotion(0, 100);
+    }
+
+For a Level, On Spawn > Add Code opens its starting Entity creation code:
+
+    CreateEntity("player", 100, 250);
+
+Save in VS Code (Ctrl+S), then stop and Run again. Unsaved VS Code edits are not
+included. There is no live code reload. Syntax errors appear when Run builds the
+C# game. Event body files use .code so the C# project does not compile them as
+standalone classes. Generated .cs wrappers are refreshed before the game build.
+
+Files are under Scripts/Events/Entities or Scripts/Events/Levels, for example
+player.GameLoop.code. A small resource .ini file remembers each event's code file
+and can also hold older inline bodies. Existing bodies are copied to an external
+code file the first time you click Add Code. Reopening a code file preserves edits.
+Renaming a resource moves its event metadata; its existing code-file references
+remain valid even if filenames retain the earlier name. Do not edit generated
+wrappers under Scripts/Entities or Scripts/Levels; Run regenerates them.
+
+Existing custom full C# scripts without body metadata are preserved and require
+conversion before Add Code can be used. BattleDroids player and l1 are converted;
+original full scripts are saved as .cs.before-events backups.
+
+Each event is its own C# scope: local variables declared in On Spawn are not
+automatically shared with Game Loop. Existing engine properties such as X, Speed
+and Direction persist on each instance. The custom shared-variable workflow is
+still to be designed.
+
+The advanced reference below uses internal API names: OnCreate corresponds to
+On Spawn; OnStep corresponds to Game Loop. Ordinary users do not type those
+function declarations.
+
+CONTENTS
+1. How the engine works
+2. Starting and using the editor
+3. Game resources and script structure
+4. Entity events, keyboard input and movement reference
+5. Timers
+6. Lower-level window and physics APIs
+7. Troubleshooting and current limits
+
+1. HOW THE ENGINE WORKS
+
+BlastGFX is a desktop game-engine prototype. Its native engine and Level runner
+are written in C17. The Level runner uses SDL3's GPU renderer with Vulkan selected.
+The current Linux editor uses GTK3. Game behavior is written in C# (.NET 10).
+
+The native runner owns the window, input collection, sprite drawing and backgrounds.
+A persistent C# host loads the game's assembly, runs Level creation code, creates
+one script object for each scripted Entity instance, and executes its events.
+Each update, C sends keyboard transitions to the host and receives Entity positions.
+C# movement helpers currently calculate scripted motion on that side of this bridge.
+The renderer then draws the sprites at their updated positions.
+
+A resource is a reusable definition: for example, a player Entity with a Sprite.
+An instance is one occurrence of that Entity inside a Level. Two instances have
+separate positions, velocities, script variables and timers, even when they use
+exactly the same Entity code.
+
+A Step is a simulation update. It currently follows the preview loop; there is no
+guaranteed fixed 60-Step clock. DeltaTime provides elapsed simulation seconds.
+Use pixels per second for speed rather than assuming a particular frame rate.
+
+During creation:
+- The Level constructor runs and records CreateEntity requests.
+- Each Entity's C# constructor initializes its script object.
+- The Level's starting X and Y are assigned.
+- OnCreate runs once for that Entity instance.
+
+During each Entity update:
+- DeltaTime is assigned and its timer clock advances.
+- Pressed, Released and Tapped events run in queued transition order.
+- Held runs once for every key still down.
+- Due OnTimer events run.
+- OnStep runs.
+- SpeedX and SpeedY move the Entity automatically using DeltaTime.
+
+Constructors and OnCreate are different: use OnCreate when you need the Level's
+assigned starting position. A class must inherit EntityScript to receive these
+events. Collision and physics are not yet part of this Entity update pipeline.
+
+2. STARTING AND USING THE EDITOR
+
+The engine folder is /home/claudebutnaru/Dropbox/C/BlastGFX.
+Open a terminal there and run:
+
+    ./build/blastgfx_editor Games/BattleDroids
+
+To rebuild the editor and game runner after engine changes:
+
+    cmake -S . -B build
+    cmake --build build --target blastgfx_editor -j 4
+
+Requirements: C17 compiler, CMake, SDL3, GTK3 development libraries for this Linux
+editor, Vulkan support, and .NET SDK 10. CMake can download its pinned SDL3 and
+Box2D dependencies when needed. Desktop Windows/macOS portability is intended;
+those platforms and the GTK editor workflow have not been verified.
+
+Use File > New Project to create a project, or use File > Open Project to open an existing project. The toolbar
+and welcome screen use New Project / Create New Project; the creation dialog
+asks for a Project name and confirms with Create Project. Save resources
+before running. Select a saved Level and choose Run; a single Level can be selected
+automatically. Stop ends the preview. Run displays the game in the editor center panel. Click inside to focus keyboard
+input. Stop restores the previous editor panel. Closing the editor also ends its game.
+Escape belongs to your game scripts and no longer automatically stops the preview.
+On Spawn, Game Loop and Timer each have Add Code buttons that open VS Code.
+Save event code there, then stop and run again to rebuild it. Live code reload is not
+implemented.
+
+3. RESOURCES AND SCRIPT STRUCTURE
+
+Sprite: an image or sprite sheet with frame sizes, animation speed and Repeat/Loop.
+The editor accepts PNG, WebP and GIF and warns if no transparent pixels exist.
+A checkerboard painted into an image is not real transparency. Saved Sprite
+animation plays at its configured frame rate even while the Entity is stationary.
+
+Entity: a reusable game object definition referring to a Sprite and a C# script.
+Collision Solid uses the selected mask to block ordinary movement. Physics Static
+and Dynamic connect the entity to the native Box2D simulation; see Collision masks.
+
+Background: an image with display and transparency settings.
+
+Level: dimensions, background layers and Level creation code. Background scrolling
+and basic movement-linked parallax are supported; independent camera/layer controls
+are not yet exposed to game scripts.
+
+Project files:
+- Game.csproj: builds the C# game.
+- Resources/: saved Sprite, Entity, Background and Level settings.
+- Assets/: project image assets.
+- Scripts/Entities/player.cs: example Entity behavior.
+- Scripts/Levels/l1.cs: example Level creation behavior.
+
+Level creation example:
+
+    using BlastGFX;
+    namespace Game.Levels;
+
+    public class Level_l1 : LevelScript
+    {
+        public Level_l1()
+        {
+            CreateEntity("player", 100, 250);
+        }
+    }
+
+CreateEntity(string entity, float x, float y)
+Records a request to create the named saved Entity at a position in pixels.
+Call it from a LevelScript constructor. You may create more than one instance.
+It currently returns no handle. Runtime spawning from Entity events is not connected.
+Names must not be blank; coordinates must be finite. Resource names must match
+saved resources. Class names are generated by the editor; avoid hand-renaming only
+one side of a resource/script pair.
+
+LevelScript.Creations
+Read-only list of EntityCreation requests used by the Level host. Each request
+contains Entity (name), X and Y. Ordinary game code should use CreateEntity.
+
+4–5. ENTITY SCRIPT REFERENCE
+
+The following reference covers all current Entity commands, properties and events.
+
+# BlastGFX C# scripting
+
+Entity scripts live in `Scripts/Entities/<name>.cs`. The engine generates a class derived from `EntityScript` from saved event bodies. The Level creates an instance with `CreateEntity("player", 100, 250)`. Each instance gets its own script object. Existing classes that do not inherit `EntityScript` still load as sprites, but must be migrated to receive events.
+
+```csharp
+using BlastGFX;
+namespace Game.Entities;
+
+public class Entity_player : EntityScript
+{
+    public override void OnCreate() { }
+
+    public override void OnKeyPressed(Key key)
+    {
+        if (key == Key.Q)
+            SetPosition(100, 250);
+    }
+
+    public override void OnKeyHeld(Key key)
+    {
+        if (key == Key.Right)
+            Move(200 * DeltaTime, 0);
+    }
+
+    public override void OnKeyReleased(Key key) { }
+    public override void OnKeyTapped(Key key) { }
+    public override void OnStep() { }
+}
+```
+
+## Events
+
+- The C# constructor initializes the script object. `OnCreate()` runs once after the Level's starting X and Y are assigned. Use OnCreate when you need position or engine properties.
+- `OnKeyPressed(Key key)`: once when the key goes down; operating-system repeat is ignored.
+- `OnKeyHeld(Key key)`: once per Step for each key still down, including the first Step.
+- `OnKeyReleased(Key key)`: once when the key goes up.
+- `OnKeyTapped(Key key)`: after release when the press lasted at most 250 milliseconds. A long hold does not tap.
+- `OnStep()`: once per game update.
+
+Each frame consumes queued transitions in order, including quick down/up pairs between updates. For each instance, press/release/tap callbacks run first, Held callbacks next, due OnTimer callbacks next, then OnStep, then automatic velocity movement. `KeyDown`, `KeyPressed`, `KeyReleased`, and `KeyTapped` can also be queried from a Step or callback; transition queries describe the whole current frame. Losing or regaining focus clears keyboard state without synthesizing taps or releases. Keys already held while focus returns need a new press; release them first.
+
+## Movement
+
+The origin is the top left of the Level. Positive X goes right; positive Y goes down. Solid entities resolve movement against other Solid entities using their masks.
+
+| API | Meaning |
+| --- | --- |
+| `X`, `Y` | Read or set position in pixels |
+| `Move(dx, dy)` | Add a displacement immediately, in pixels |
+| `SetPosition(x, y)` | Set position immediately |
+| `SpeedX`, `SpeedY` | Persistent automatic velocity in pixels per second |
+| `SetVelocity(x, y)` | Set both velocity components |
+| `Stop()` | Clear both velocity components |
+| `DistanceTo(x, y)` | Distance from this instance's origin to a point |
+| `MoveTowardsPoint(x, y, speed)` | Start moving toward a point at pixels per second; continues until arrival and stops exactly at the target. Later Speed assignments override its speed. |
+| `DeltaTime` | Elapsed seconds for this update; preview caps long pauses at 0.1 seconds |
+
+For time-based relative movement use `Move(200 * DeltaTime, 0)`. Do not combine it with a nonzero SpeedX unless the two movements are intentional. The BattleDroids example uses velocity for arrows/WASD and normalizes diagonal movement.
+
+## Keyboard keys
+
+`Key` includes all named keys in the bundled SDL3 scancode catalogue: A–Z, D0–D9, arrows, punctuation, F1–F24, left/right modifiers, navigation, keypad, international and media keys. Examples: `Key.Q`, `Key.Space`, `Key.LeftShift`, `Key.Keypad1`, `Key.MediaPlayPause`. These represent physical positions using US keyboard labels, not text characters; keyboard text input is a separate future feature. The OS may intercept some system/media shortcuts before the game receives them. Escape is available to scripts; use the window close button or editor Stop to end the preview.
+
+## Preview implementation and limits
+
+The native SDL3/Vulkan runner keeps one C# host process alive, feeds it keyboard transitions each update, and receives instance positions. Script logging goes to stderr. Script exceptions are reported in the preview; a host that does not respond within 10 seconds stops the preview with an error. The fallback arrow/A-D movement remains only for the first entity without a connected EntityScript.
+
+Collision/Hit, Destroy, mouse/controller events, runtime entity spawning from Entity scripts, and animation/audio commands are not implemented. Level creation via CreateEntity remains supported. This is a prototype process bridge; it is not yet an in-process production scripting host.
+
+## Tests
+
+```sh
+cmake -S . -B build
+cmake --build build --target blastgfx_editor blastgfx_script_bridge_test -j 4
+ctest --test-dir build -R blastgfx_script_ --output-on-failure
+```
+
+References used to design this C# API:
+- GameMaker keyboard input: https://manual.gamemaker.io/lts/en/GameMaker_Language/GML_Reference/Game_Input/Keyboard_Input/Keyboard_Input.htm
+- GameMaker movement: https://manual.gamemaker.io/lts/en/GameMaker_Language/GML_Reference/Movement_And_Collisions/Movement/Movement.htm
+- GameMaker move_towards_point: https://manual.gamemaker.io/monthly/en/GameMaker_Language/GML_Reference/Movement_And_Collisions/Movement/move_towards_point.htm
+
+BlastGFX uses seconds for velocity and a target-clamped MoveTowardsPoint, so it intentionally differs from GameMaker's per-Step speed and unclamped move_towards_point velocity.
+
+## Direction, steering, grids and wrapping
+
+Angles follow the familiar GameMaker screen convention: **0° right, 90° up, 180° left, 270° down**. Angles normalize into 0–360 degrees.
+
+| API | Meaning | Example |
+| --- | --- | --- |
+| `Speed` | Read or set total velocity magnitude in pixels per second; nonnegative; preserves direction when changed. | `Speed = 200;` |
+| `Direction` | Read or set movement direction in degrees; preserves speed. The last direction remains available while stopped. | `Direction = 90;` |
+| `SetMotion(direction, speed)` | Set persistent movement using an angle and speed. | `SetMotion(45, 200);` |
+| `AddMotion(direction, speed)` | Add a velocity vector once; useful for knockback. Calling every Step keeps accelerating. | `AddMotion(180, 80);` |
+| `MoveTowardsDirection(direction, distance)` | Move by a distance in pixels immediately, leaving velocity unchanged. Multiply by DeltaTime for a speed-based displacement. | `MoveTowardsDirection(90, 100 * DeltaTime);` |
+| `DirectionTo(x, y)` | Return the angle from this entity's origin to a point. Returns current Direction when both points coincide. | `SetMotion(DirectionTo(500, 200), 120);` |
+| `SnapToGrid(cellWidth, cellHeight)` | Snap the origin to the nearest grid point. Halfway coordinates round away from zero. Sizes must be positive. | `SnapToGrid(32, 32);` |
+| `WrapPosition(left, top, right, bottom)` | Wrap the origin inside the rectangle, retaining overshoot even across multiple widths. Right/bottom are exclusive: x=800 wraps to x=0 for bounds 0..800. | `WrapPosition(0, 0, 800, 600);` |
+
+Wrapping and snapping affect the entity origin, not its whole sprite. SetMotion and AddMotion do not rotate the sprite image. These helpers do not resolve collisions. WrapPosition runs immediately; if you call it in OnStep, automatic velocity is still applied afterward, so a boundary crossing caused by velocity wraps on the next Step.
+
+## Timers
+
+Timers are one-shot named events owned by each Entity instance. Delays use **game-time seconds**, not Step counts. Names are case-sensitive. A timer is removed before its callback runs, so it can safely be restarted there.
+
+| Command/event | Explanation |
+| --- | --- |
+| `SetTimer(name, seconds)` | Start a timer, replacing any pending timer with the same name. Delay must be finite and greater than zero. |
+| `CancelTimer(name)` | Cancel a timer. Returns true if a pending timer was removed. |
+| `IsTimerActive(name)` | Return whether the named timer is pending. |
+| `GetTimerRemaining(name)` | Return remaining seconds, or zero if inactive or already due. |
+| `OnTimer(string name)` | Override this event to handle a timer finishing. |
+
+```csharp
+public override void OnCreate()
+{
+    SetTimer("patrol", 2.0);
+}
+
+public override void OnTimer(string name)
+{
+    if (name == "patrol")
+    {
+        SetMotion(Direction + 180, 100);
+        SetTimer("patrol", 2.0);
+    }
+}
+```
+
+Timers advance once at the start of their Entity's update, before keyboard callbacks. Due timer callbacks run after keyboard callbacks and before OnStep. A new timer does not consume the time elapsed before it was created. Due timers run in deadline order, with ordinal name order breaking ties. A callback can cancel or replace another due timer. Restarting a timer inside its callback schedules it for a later update; long updates do not produce catch-up bursts. Timers continue during loss of keyboard focus because the game simulation continues. Preview game time caps long updates at 0.1 seconds, so these are not wall-clock reminders.
+
+Design reference: GameMaker's scheduled-event mechanism, adapted to named C# timers in seconds: https://manual.gamemaker.io/lts/en/GameMaker_Language/GML_Reference/Asset_Management/Instances/alarm_set.htm
+
+KEYBOARD CHECK COMMANDS
+
+KeyDown(Key key): true while the key is held down.
+KeyPressed(Key key): true if a down transition occurred during this Step.
+KeyReleased(Key key): true if an up transition occurred during this Step.
+KeyTapped(Key key): true if a short press ended during this Step.
+All return bool. A quick down/up pair can make both Pressed and Released true
+in the same Step. Unknown keys are ignored. Key.Unknown is not a usable input.
+
+Complete Key enum names (write Key. before each name):
+Unknown, A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z, D1, D2,
+D3, D4, D5, D6, D7, D8, D9, D0, Enter, Escape, Backspace, Tab, Space, Minus, Equals,
+LeftBracket, RightBracket, Backslash, NonUSHash, Semicolon, Apostrophe, Grave, Comma, Period,
+Slash, CapsLock, F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, PrintScreen, ScrollLock,
+Pause, Insert, Home, PageUp, Delete, End, PageDown, Right, Left, Down, Up, NumLock,
+KeypadDivide, KeypadMultiply, KeypadMinus, KeypadPlus, KeypadEnter, Keypad1, Keypad2, Keypad3,
+Keypad4, Keypad5, Keypad6, Keypad7, Keypad8, Keypad9, Keypad0, KeypadPeriod, NonUSBackslash,
+Application, Power, KeypadEquals, F13, F14, F15, F16, F17, F18, F19, F20, F21, F22, F23, F24,
+Execute, Help, Menu, Select, Stop, Again, Undo, Cut, Copy, Paste, Find, Mute, VolumeUp,
+VolumeDown, KeypadComma, KeypadEqualsas400, International1, International2, International3,
+International4, International5, International6, International7, International8, International9,
+Lang1, Lang2, Lang3, Lang4, Lang5, Lang6, Lang7, Lang8, Lang9, Alterase, Sysreq, Cancel, Clear,
+Prior, Return2, Separator, Out, Oper, Clearagain, Crsel, Exsel, Keypad00, Keypad000,
+Thousandsseparator, Decimalseparator, Currencyunit, Currencysubunit, KeypadLeftparen,
+KeypadRightparen, KeypadLeftbrace, KeypadRightbrace, KeypadTab, KeypadBackspace, KeypadA,
+KeypadB, KeypadC, KeypadD, KeypadE, KeypadF, KeypadXor, KeypadPower, KeypadPercent, KeypadLess,
+KeypadGreater, KeypadAmpersand, KeypadDblampersand, KeypadVerticalbar, KeypadDblverticalbar,
+KeypadColon, KeypadHash, KeypadSpace, KeypadAt, KeypadExclam, KeypadMemstore, KeypadMemrecall,
+KeypadMemclear, KeypadMemadd, KeypadMemsubtract, KeypadMemmultiply, KeypadMemdivide,
+KeypadPlusminus, KeypadClear, KeypadClearentry, KeypadBinary, KeypadOctal, KeypadDecimal,
+KeypadHexadecimal, LeftControl, LeftShift, LeftAlt, LeftSuper, RightControl, RightShift,
+RightAlt, RightSuper, Mode, Sleep, Wake, ChannelIncrement, ChannelDecrement, MediaPlay,
+MediaPause, MediaRecord, MediaFastForward, MediaRewind, MediaNextTrack, MediaPreviousTrack,
+MediaStop, MediaEject, MediaPlayPause, MediaSelect, AcNew, AcOpen, AcClose, AcExit, AcSave,
+AcPrint, AcProperties, AcSearch, AcHome, AcBack, AcForward, AcStop, AcRefresh, AcBookmarks,
+Softleft, Softright, Call, Endcall
+
+6. LOWER-LEVEL WINDOW AND PHYSICS APIs
+
+These APIs predate the Level scripting host. They are for standalone C# programs
+using the native blastgfx_core library, not commands to open extra windows inside
+an Entity event. They are separate from the editor's Vulkan Level preview.
+
+Engine(string title, int width, int height)
+Creates the basic native window bridge. Use on the main thread; only one window
+is supported by this bridge at a time. Native window creation errors throw an
+exception. Example: using var engine = new Engine("Example", 800, 600);
+
+Engine.Update()
+Processes window events. Call repeatedly on the main thread; returns false when
+the window closes. This is not the Entity OnStep event and does not automatically
+run the Level scripting system.
+
+Engine.Dispose()
+Closes the basic window and releases its native resources. A C# using statement
+calls it automatically. Calling Update after disposal throws an exception.
+
+PhysicsWorld2D(float gravityX = 0, float gravityY = -9.81f)
+Creates a Box2D world through the native C API. Unlike Level sprite coordinates,
+this separate API uses meters. Gravity is acceleration in meters per second squared.
+Its default gravity points toward negative Y. It is not automatically connected
+to Entity sprites or their pixel positions.
+
+PhysicsWorld2D.AddBox(x, y, width, height, dynamic = true)
+Creates a rectangular physics body and returns Body2D. Coordinates describe the
+box center; dimensions use meters and must be positive. Dynamic boxes respond to
+physics; dynamic=false creates a stationary body. Values must be finite.
+
+PhysicsWorld2D.Step(seconds)
+Advances the separate physics simulation. Use a consistent fixed interval, for
+example world.Step(1f / 60f). This is a method on a physics world, not OnStep.
+Invalid intervals are rejected by the native layer.
+
+Body2D.Position
+Returns a tuple (X, Y) with the body's simulated center position in meters.
+Bodies belong to their world and cannot be accessed after it is disposed.
+
+PhysicsWorld2D.Dispose()
+Releases the world and all of its bodies. Use a using statement where possible.
+
+Physics example (standalone program):
+
+    using BlastGFX;
+    using var world = new PhysicsWorld2D();
+    var ground = world.AddBox(0, -1, 20, 1, dynamic: false);
+    var box = world.AddBox(0, 5, 1, 1);
+    for (int i = 0; i < 120; i++)
+        world.Step(1f / 60f);
+    Console.WriteLine(box.Position);
+
+Advanced host support types:
+ScriptRuntime.Add(entity, x, y) attaches an EntityScript, assigns its position and
+calls OnCreate once. ScriptRuntime.Tick(deltaTime, transitions, resetKeyboard)
+advances its Entity instances and dispatches events. These are host facilities;
+game authors normally override EntityScript events instead of calling them.
+KeyTransition contains Key, Down and TimeSeconds for one physical key transition.
+
+7. TROUBLESHOOTING AND CURRENT LIMITS
+
+Gray sprites/models or missing images: check the saved Sprite path and settings.
+This engine currently draws 2D sprites; importing the Tripo GLB models is not yet
+implemented. Blender artifacts created elsewhere are not game-engine resources.
+
+No keyboard behavior: verify that the class inherits EntityScript, overrides the
+correct method, is named consistently with the Entity, and that the game window
+has focus. Save code and run again. OS-reserved shortcuts might never reach SDL.
+
+Movement too fast: Move uses pixels per call, while velocity uses pixels per second.
+Use Move(speed * DeltaTime, 0) or SetVelocity(speed, 0). Avoid accidentally applying
+both velocity and relative movement to the same axis.
+
+Timer never finishes: calling SetTimer with the same name every Step continually
+restarts it. Start it once in OnCreate, on a key press, or after checking
+!IsTimerActive("name"). Timer names are case-sensitive; times use simulation seconds.
+
+An error window reports a script exception: inspect the message and correct the
+C# code. The host routes Console.WriteLine output to stderr so logging does not
+corrupt its communication with the native runner. Do not block inside events;
+a nonresponding script host times out after ten seconds.
+
+Not yet implemented in the Entity runtime: Collision/Hit and Destroy events,
+physics-driven Entities, Entity-event spawning/removal, animation selection,
+audio commands, mouse/controller event commands, 3D model rendering, game export
+and live code reload. Planned functions must not be treated as working commands.
+
+Existing legacy classes that do not inherit EntityScript have no event callbacks.
+The first unscripted sprite retains the earlier horizontal arrows/A-D fallback.
+Migrate its code to EntityScript to use the new controls and events.
+
+Documentation maintenance rule:
+Whenever a command, function, event, property or behavior changes, update this Help
+file in the same change. Include its signature, meaning, units, return value,
+example, and any important limitations. Also list new public commands in chat.
+
+Sprite sheet frame detection
+---------------------------
+Detect Frames analyzes the selected image in the background. For transparent sheets,
+it looks for repeating full cells, allowing different walking silhouettes and small
+spacing variations. Alpha below 128 is ignored during detection, so faint fringes
+do not join neighboring sprites. The image itself is never changed. Regular tightly
+cropped bands and opaque separator grids are also supported as fallback layouts.
+A successful detection sets frame width/height in pixels, starting position and gaps,
+then selects row 1 and all columns. Example: the BattleDroids blue spacesuit sheet
+is detected as 6 columns by 5 rows with 137 by 136 pixel cells. The sheet preview
+is anchored at the left so a wide settings panel does not hide it offscreen.
+Detection is an estimate: inspect the overlaid grid before Save. Irregular atlases,
+touching poses, blank cells and opaque backgrounds without separators may require
+manual frame size, offsets and gaps. Detection does not select walking directions
+or change the player script.
+
+Game > Game Settings
+--------------------
+Save project-wide display settings in Game.ini. Applies on the next Run Level.
+Game title: title bar text (nonempty). Defaults to the project folder name,
+for example BattleDroids. A title saved in Game Settings overrides that default.
+Window width/height: starting window resolution in pixels; defaults 1280 x 720,
+allowed width 320–8192 and height 240–8192. Fullscreen uses the desktop display.
+Frame limit: maximum game loop/render frames per second (0 = unlimited, up to
+1000; default 60). DeltaTime still measures elapsed time; this is not a fixed
+physics timestep. Sprite animation FPS remains separate on each Sprite.
+VSync: synchronize presentation to the display (default on). The actual FPS may
+be lower than the frame limit depending on refresh rate and processing speed.
+Start fullscreen: launch on the desktop display (default off).
+Allow window resizing: permit dragging window edges (default on).
+Level display: Keep aspect ratio adds bars; Stretch fills the window; Whole-pixel
+scaling uses integer scaling for pixel art. These affect presentation, not Level
+coordinates or object positions. Example: a 1280 x 720 Level shown in a 1920 x
+1080 window retains its 1280 x 720 game coordinates.
+Missing or invalid individual settings fall back to defaults. These settings
+apply to the native Level runner, not standalone Engine examples. Audio settings,
+export settings and fixed physics update rates are not implemented here.
+
+Embedded game preview
+---------------------
+Run and Game > Run Level render the native Vulkan game inside the center workspace.
+The runner and scripts remain separate processes. Click the game to use keyboard
+input. Resize the editor to resize the preview; the Level display scaling setting
+still controls aspect ratio. Stop restores the panel you were editing. Resource
+editing and project switching require stopping first. Closing the editor stops
+the runner. Window resolution, fullscreen and window resizing settings apply only
+to standalone runs; the embedded preview follows the editor panel dimensions.
+This Linux embedding currently requires X11 or XWayland; the editor selects X11.
+A pure Wayland session without XWayland is not supported.
+
+The workspace corner has a 2D / 3D switch. 2D returns to your previous editing
+panel. 3D currently shows a clearly labeled placeholder, not a 3D renderer.
+Stop a running preview before switching modes. Run selects 2D automatically.
+
+Editor appearance: Edit > Settings contains Light and Dark theme choices.
+Changes apply immediately for the current editor session. The toolbar keeps the
+2D / 3D workspace switch; game display options remain in Game > Game Settings.
+
+The editor keeps controls and labels concise. Instructional captions are omitted
+from resource panels, previews and Settings. Help is the reference for explanations;
+status messages, validation errors and unavailable-feature labels remain visible.
+
+MoveTowardsPoint(float x, float y, float speed) returns void. Coordinates
+are target Level pixels; speed is pixels per second. Call once to start, for example
+MoveTowardsPoint(500, 300, 200);. Movement occurs after Game Loop using DeltaTime and clamps at
+the destination. Speed = 12 overrides the previous speed while preserving the target;
+Speed = 0 pauses and a later positive Speed resumes. The latest movement/speed
+assignment wins. Calling MoveTowardsPoint again supplies a new speed and target.
+Stop, SetVelocity, SetMotion or a Direction assignment cancels the point target. It does not perform collision checks or pathfinding. Replaces the
+previous names MoveTowards and MoveTowardPosition; update old scripts to MoveTowardsPoint.
+
+VS Code command suggestions
+---------------------------
+The local BlastGFX Code extension provides .code event-file command completion,
+property completion, Key. enum suggestions, hover reference and parameter hints.
+Ctrl+Space opens suggestions; Tab advances through inserted arguments. Level files
+offer CreateEntity; Entity files offer movement, input, timers and properties.
+Reload the VS Code window after first installing the extension. It is installed
+locally for VS Code Insiders. This is BlastGFX API assistance, not a complete C#
+language server: arbitrary user variables, C# type checking and compile errors are
+not analyzed by this extension. Run still compiles the generated game code.
+Speed currently persists until reassigned; automatic normal-speed resets are not
+implemented. The extension source lives in tools/vscode-blastgfx.
+
+Countdown variables
+-------------------
+In Entity On Spawn or Game Loop code, declare a countdown on its own line:
+Timer t = 100;
+The initial value is seconds. The event editor turns a top-level declaration with
+an unsigned numeric literal into a persistent field, so it initializes once per
+entity and remains available across all its events. Declare each name only once.
+Inside Game Loop:
+t--;
+if t == 0 : Stop();
+Each decrement subtracts the current DeltaTime and returns the same Timer; it
+clamps at zero. No decrement means no countdown, and two decrements subtract twice.
+The comparison is true on every frame at zero. For a single expiry action:
+if t.JustFinished : Stop();
+Remaining (double, seconds), Finished (bool), and JustFinished (bool for the current
+frame) are read-only. Numeric conversion allows t == 0 and t > 5. Assign t = 10;
+to replace/reset it; the new countdown receives DeltaTime on the following frame.
+Negative or non-finite initial values are rejected. Timers use game simulation
+DeltaTime, not real wall time while the game is stopped.
+The colon shorthand currently supports a single variable/property boolean or a
+comparison to a nonnegative number, with the action on the same line. Write normal
+C# braces for more complex conditions. Actions still require C# semicolons.
+Persistent declarations must be top-level, standalone lines with literal numbers,
+not nested in conditions, strings or comments. Level timers and arbitrary local
+Timer variables are not automatically connected to the Entity runtime. Advanced
+full C# scripts should declare BlastGFX.Timer as an instance field. Do not share a
+mutable Timer object between entities. Named SetTimer/OnTimer remains supported.
+
+Collision masks and Entity physics
+---------------------------------
+Entity settings: Collision = None, Solid or Trigger; Physics = None, Static or
+Dynamic; Collision mask = Alpha (default) or Rectangle. The mask preview shows
+the regular collision boundary in cyan and the simplified physics hull in orange.
+Alpha includes pixels with alpha >= 128; transparent backgrounds are excluded.
+Rectangle uses the full frame. Masks currently use the first selected frame and
+stay fixed throughout animation. No custom mask editing or rotation is supported.
+Regular Solid entities without physics move in pixel-sized axis steps and slide
+along other Solid masks. Transparency is respected, including holes. Motion is
+limited to 2048 substeps per game frame; large teleports may tunnel. Starting
+inside another mask is not automatically repaired. Trigger is nonblocking; trigger
+callbacks and script collision-query commands are not implemented yet.
+Physics uses a convex polygon with at most eight support vertices, approximating
+the selected mask. Concavities and holes are not represented. Rotation is locked
+to keep the sprite aligned. The native world uses 100 pixels per meter, downward
+gravity 9.81 m/s^2, a fixed 60 Hz step and four Box2D substeps. Dynamic bodies fall
+and collide with other physics bodies. Static bodies stay at their positions.
+Script movement of a Dynamic body is interpreted as desired velocity; native
+resolved positions are sent back to scripts before the next Game Loop. Entity
+Speed does not currently report the velocity caused by gravity. Regular collision
+blocking and physics contacts use different shapes; mixed physics/nonphysics
+interactions and script-driven teleports require further work. Collision events,
+custom forces, restitution/friction controls and 3D physics are not exposed yet.
+CollisionTest demonstrates the imported strawberry: use WASD to move mask_player
+into the regular strawberry. A dynamic strawberry falls onto a static strawberry
+and a flat floor. The floor is enabled by Physics floor=true in that demo Level's
+INI and is drawn along its bottom edge; it is not yet an editor control.
+The source PNG is copied into Assets/Sprites/strawberry.png; the original is kept.
+
+Sprite(string sprite) -> void
+ChangeBackground(string background) -> void
+Use resource names, not filenames. Both are available in Entity events. Example:
+if KeyDown(Key.D) : Sprite("walk_right");
+if t.JustFinished : ChangeBackground("night");
+Sprite changes preserve entity position and velocity, restart the new animation,
+and refresh the first-frame collision mask and convex physics shape. Repeating
+the same name does not reload it or restart animation. A sprite change persists
+until another call; leaving a condition does not restore the old sprite. Sprite
+reports the last requested name (null before any request), not a verified asset.
+Background changes replace all current layers with the selected Background, using
+its display/transparency settings and the Level's existing parallax settings.
+Repeated identical requests from an entity do not reload the image. If several
+entities request changes in one frame, the last changed request in creation order
+wins. Background reports the last requested name, not a verified global state.
+Missing resources leave the previous visible asset intact and log an error.
+Loading is synchronous; these commands are not an asynchronous asset streamer.
+The short if form supports a single boolean call with an identifier argument,
+such as KeyDown(Key.D). Use standard C# syntax for more complex conditions.
+
+InstanceTotal(string entity) -> int
+Returns the count of instances with this exact, case-sensitive Entity resource
+name. Missing names return 0; empty names are rejected. Example in Game Loop:
+var totalItems = InstanceTotal("strawberry");
+Entity events count all Level-created instances, including ones without scripts,
+and include the current instance when its resource name matches. Only this running
+Level is counted, at the moment the call executes in the current frame. The
+returned int is a snapshot, not a live binding. Call in Game Loop to refresh it
+each frame. In Level creation code,
+only CreateEntity requests already made so far are counted. Gameplay creation and
+destruction are not implemented yet, so the running Level's population is fixed.
+
+Variable declaration and assignment
+-----------------------------------
+var totalItems = InstanceTotal("entity");
+totalItems = 5;
+var infers the type from the initial value. Later assignments must use a compatible
+type. A declaration without an initial value needs an explicit type: int count;
+count = 5;. Local variables belong to the current event call and are recreated
+on the next call; arbitrary variables are not yet shared across events. The
+special top-level Timer declaration is the documented persistent exception.
+
+Paths
+-----
+Use Path in CREATE NEW to open the grid editor. Saved resources appear under Paths
+on the left; select one to reopen it. Choose a Level to use its actual width and
+height in pixels. Click to append points, drag to move one, or select a point in
+the list and edit X/Y. Right-click a nearby point or use Delete to remove it. Add
+appends the coordinates in the X/Y controls. Undo removes the last point (not a
+full edit history). Snap uses the grid size in Level pixels. Closed joins the last
+point to the first. Smooth uses a sampled Catmull-Rom curve with 16 subdivisions
+per segment, clamped to Level bounds. The preview and runtime use the same curve.
+Save requires at least two distinct points inside the selected Level. Files are
+Resources/Paths/<name>.ini. Points are absolute Level coordinates, not sprite
+centers; they place the entity origin. Changing Level dimensions does not stretch
+paths. Out-of-bounds points must be corrected before running or saving. A path is
+bound to its selected Level and cannot be assigned from another Level.
+AssignPath(string path, float speed, int startPoint = 0) -> void
+Assign the saved path to the current entity. Speed is pixels per second (not per
+frame). startPoint is the control point number shown in the editor, starting at 1.
+0 automatically selects the first point for positive speed or last for negative.
+Negative speed travels backwards. Assignment immediately places the entity at
+that starting point and restarts path progress. Call in On Spawn or a one-shot
+condition, not every frame unless you intend to restart it every frame. Example:
+AssignPath("patrol", 180, 1);
+PathSpeed (float): signed path speed in pixels/second. 0 pauses; a nonzero value
+resumes. Changing sign reverses toward the previous point. Ordinary Speed is
+ignored while following a path, and its velocity is reset to zero.
+PathEnd (PathEndAction): Stop (default), Restart (jump to start), Continue (repeat
+the same shape offset from the last endpoint), or Reverse (travel back and forth).
+Example: PathEnd = PathEndAction.Reverse;
+PathRunning (bool, read-only) indicates an assigned active path, including pause.
+PathFinished (bool, read-only) stays true after natural completion until a new
+assignment. It is not a one-frame event. Closed completes one circuit unless an
+end action repeats it. Continue can move beyond Level bounds after the first run.
+PathExit(string path) -> void
+Stop only if this exact path name is currently assigned. Leaves the entity at its
+current position, clears normal velocity, and does not mark natural completion.
+if KeyPressed(Key.Space) : PathExit("patrol");
+A different name or inactive path is a no-op. Names are case-sensitive.
+Saved paths provide prescribed movement, not obstacle avoidance or navigation.
+Regular Solid masks can block progress. Dynamic physics bodies are not suitable
+for exact path following: the physics solver can deflect their motion. Choose
+Physics=None for deterministic path movement. No per-point speed multipliers,
+path-end callback, relative starting mode, zoom/pan or full undo history yet.
+PathTest and patrol provide an example; Space exits the path.
+
+PathTravelPause() -> void
+Pause the current path without changing progress or PathSpeed. PathRunning remains
+true and PathPaused becomes true. Example: if KeyPressed(Key.P) : PathTravelPause();
+PathTravelContinue() -> void
+Resume the paused path from the same position and waypoint, using its retained
+PathSpeed. Example: if KeyPressed(Key.C) : PathTravelContinue();
+Both commands are no-ops without an assigned path. Continue does not restart an
+exited or completed path. A new AssignPath clears pause. If PathSpeed is explicitly
+0, Continue leaves that speed at 0; assign a nonzero PathSpeed to move again.
+PathPaused is a read-only bool for the explicit paused state.
+
+Path movement updates Direction to the current segment angle, including smooth
+curve samples. Sprite facing can follow this heading with the per-Entity Path facing setting.
+
+Path facing
+-----------
+Entity > Path facing: Keep preserves the image; Rotate turns the entire image
+around its center to follow the path; Walking rows selects Down/Left/Right/Up
+animation rows. Row numbers start at 1 and are configurable on the Entity. The
+default mapping is Down 1, Left 2, Right 3, Up 4, matching our astronaut sheet.
+Facing offset (degrees) adjusts artwork whose default direction is not right.
+Offset is added to the counterclockwise travel angle before SDL visual rotation.
+Facing is retained after pausing, completing or exiting a path. Invalid walking
+row numbers fall back to the Sprite's selected row.
+PathFacing (nullable PathFacingMode) lets code override the saved Entity choice:
+PathFacing = PathFacingMode.Rotate;
+PathFacing = PathFacingMode.WalkingRows;
+PathFacing = PathFacingMode.Keep;
+PathFacing = null; restores the saved Path/Entity setting. Path movement updates its
+heading along curve samples; reverse travel turns facing to the travel direction.
+This is visual facing only: collision masks and physics shapes do not rotate or
+change with walking rows. Use a stable body mask for characters; rotated Solid
+images can therefore differ from their unrotated collision boundary.
+
+Path grid — Sprite Facing panel
+The panel to the right of the grid saves facing options with the Path. Use entity
+setting is the default and preserves existing Entity settings. Keep facing leaves
+the image unchanged. Rotate sprite follows travel heading, with Rotation offset
+in degrees counterclockwise. Flip left / right mirrors an originally right-facing
+sprite when travelling left. Directional rows selects Down, Left, Right and Up
+animation rows (1-based) from the entity sprite sheet; invalid rows retain its
+normal row. These options do not assume a top-down game. Example: choose Flip left
+/ right for a side-view patrol, then Save. No command or return value is needed.
+Code PathFacing overrides the path choice; null restores the path choice, or the
+Entity choice when the path uses entity settings. PathFacingMode.FlipHorizontal
+selects horizontal mirroring. PathFacingResource is the read-only name of the
+last assigned path used for these settings. Facing persists after exiting a path.
+Rotation and directional rows affect rendering only, not collision geometry.
+
+Strawberry physics demo
+CollisionTest contains three dynamic strawberries with gravity and solid convex
+colliders, one fixed strawberry obstacle, and a static floor. Run CollisionTest
+to see the fruit fall and collide. Dynamic fruit uses the alpha silhouette
+approximated by a convex polygon; rotation remains locked. The ordinary
+strawberry Entity now also uses Dynamic physics. No new commands are required.
+
+Mouse input and dragging
+MouseDown(MouseButton button) returns bool while held, including the press frame.
+MousePressed(MouseButton button) returns bool on the initial press frame.
+MouseReleased(MouseButton button) returns bool on the release frame.
+MouseTapped(MouseButton button) returns bool on release after a press of at most
+250 milliseconds. These queries are shared across entities for the current frame.
+Buttons: MouseButton.Left, Middle, Right, X1 and X2. MouseX and MouseY are read-only
+Level pixel coordinates, adjusted for game scaling; outside the displayed Level
+coordinates can be outside its bounds. Focus loss cancels held input without a tap.
+Example in Game Loop:
+if (MousePressed(MouseButton.Left)) { MoveTowardsPoint(MouseX, MouseY, 200); }
+Entity > Mouse draggable enables left-button picking for Dynamic physics bodies.
+CollisionTest strawberries enable it: click an opaque area, hold and drag, release
+to drop. The topmost draggable body is chosen. A damped physics joint pulls the
+clicked point toward the mouse, preserving collisions and gravity. It is not a
+teleport and may lag behind fast mouse movements. Static bodies cannot be grabbed.
+Focus loss releases the grab. There are no new grab/release script commands yet.
+
+CollisionTest now uses four draggable dynamic strawberries; the old fixed
+strawberry obstacle is no longer spawned. Mouse grab survives focus being gained
+on the initial click and captures the pointer while dragging. Embedded previews
+read pointer position relative to their actual child window.
+
+CollisionTest player controls
+Left and Right arrows move the player at 240 pixels/second. Up arrow or Space
+jumps at 480 pixels/second upward while Grounded. Release movement keys to stop
+horizontal movement. Gravity and strawberry/floor collisions use Dynamic physics.
+Grounded is a read-only bool: true when a non-sensor physics contact supports this
+body from below (normal within 60 degrees of vertical). It is the previous physics
+step's contact state; false for entities without Dynamic physics. Example:
+if (Grounded && KeyPressed(Key.Up)) { SpeedY = -480; }
+Physics velocity is synchronized before Game Loop so SpeedX changes preserve fall
+velocity and SpeedY can initiate a jump. The demo selects left/right walking rows
+from the existing sheet, pauses on the first frame when idle, and uses that frame
+in the air because the sheet contains no dedicated jump animation. No new movement
+commands are introduced; Sprite, SpeedX and SpeedY handle the controls.
+
+Random integers
+RandomRange(int min, int max) returns an int chosen randomly between min and max,
+including both limits. Available in Entity events and Level creation code.
+Example: var number = RandomRange(0, 10); // any whole number from 0 through 10
+Example: var spawnX = RandomRange(0, 900); CreateEntity("strawberry", spawnX, 20);
+Equal limits return that value. Negative limits are supported. min > max raises
+an error. Limits must be integers; decimal random values are not supported by
+this command. Each call draws a new value; repeats are possible. Random values
+are not reproducible across runs and are not intended for cryptographic use.
+A var declared in Game Loop is local and gets a fresh value each time that line
+runs; use a condition when a new draw should happen only on a particular event.
+
+Selecting exact sprite-sheet rows and columns
+Sprite(string sprite, int row, int firstColumn, int lastColumn = 0)
+Assigns a saved Sprite and selects frames using 1-based row and column numbers.
+Omit lastColumn (or use 0) to display only firstColumn. Supply lastColumn to
+animate the inclusive column range at the Sprite's saved FPS and loop setting.
+Examples: Sprite("s1", 2, 1); displays row 2, column 1.
+Sprite("s1", 3, 1, 6); animates row 3, columns 1 through 6.
+The Sprite's frame size, starting pixel offsets and gaps define the exact crop;
+this command does not guess or resize frames. Returns nothing. Nonpositive row
+or firstColumn and reversed column ranges raise an error. Out-of-sheet selections
+log an unavailable-selection error and retain the current sprite. Repeating an
+identical selection preserves animation progress; a changed selection restarts.
+The one-argument Sprite(sprite) restores the resource's saved selection.
+SpriteRow, SpriteFirstColumn and SpriteLastColumn report the requested selection;
+0 means use the saved resource selection. Code example: if (KeyDown(Key.Left)) {
+Sprite("s1", 2, 1, 6); } Collision geometry uses the first selected frame and
+is rebuilt with a changed selection, preserving position and physics velocity.
+Path directional-facing settings can override the displayed row; use Keep facing
+for an entity whose code directly selects its direction. No dedicated jump frames
+are invented; the CollisionTest player uses a single facing frame while airborne.
+
+Sprite is the public sprite assignment command; the former ChangeSprite name is
+replaced. CurrentSprite is the read-only resource name (string or null), distinct
+from the Sprite(...) command. No new decimal/frame sizing behavior is implied.
+
+Entity references and this
+this is normal C#: it refers to the instance executing the current event. Example:
+this.Sprite("s1", 3, 1, 6); No special declaration or command is required. Bare
+Sprite(...) remains valid C#; examples may use this to make the target explicit.
+FindEntity(string entity) returns EntityScript? — the first matching instance in
+this running Level, in creation order, or null when none exists. Names match the
+Entity resource exactly, including case. Includes this when its name matches.
+FindEntities(string entity) returns EntityScript[] — a snapshot of references to
+all matching instances, or an empty array. The array is a copy, not copied entities.
+EntityName is a read-only string giving the instance's Entity resource name.
+Example inside Game Loop:
+var enemy = this.FindEntity("enemy");
+if (enemy != null) { enemy.Sprite("enemySheet", 2, 1, 6); }
+Other public properties/commands work on the reference: enemy.X, enemy.SpeedX,
+enemy.SetPosition(200, 100). These affect that instance. Calling enemy.KeyDown(...)
+queries shared input; it does not simulate a key or run an event. References expose
+the base Entity API, not arbitrary fields of a derived gameplay class.
+All initial instances register before On Spawn callbacks, including entities with
+no custom script. An On Spawn lookup can find later-created Level instances, but
+those instances' own On Spawn callbacks may not have run yet. Commands execute in
+creation/event order; a target's later code can overwrite an earlier assignment.
+A local var lasts only within that event invocation. Look up again in another
+Game Loop frame. No runtime spawning/destruction or cross-Level references are
+introduced by this feature. Null must be checked before dereferencing a missing
+instance. C# does not require this; it is our explicit targeting style.
+
+RandomRange(min, max) replaces the former Random command name. Both integer
+limits are included. Example: var number = this.RandomRange(5, 20);
+
+randomChoiceInt
+randomChoiceInt(params int[] numbers) -> int.
+Picks one supplied whole number. Pass one or more integers, separated by commas;
+there is no fixed argument count. Available in Entity events and Level creation.
+Example: var number = this.randomChoiceInt(5, 20, 80, 100);
+An int array can also be supplied. Each position is equally likely: repeated
+values increase that value's chance. One input returns itself; repeats across
+calls are allowed. Empty or null inputs raise an error. Decimal inputs are not
+accepted. This chooses an existing value; RandomRange chooses within an inclusive
+integer interval. Renamed from RandomChoice; use the exact lowercase spelling
+randomChoiceInt. No seed or reproducible random sequence is exposed.
+
+RandomEntity — choose an entity
+RandomEntity(params EntityScript[] entities) -> EntityScript.
+Chooses one existing entity reference from one or more supplied references. It
+returns the same instance, not a copy or a newly created entity. Each supplied
+position is equally likely; repeating a reference increases its chance.
+Example in an Entity event:
+var enemies = this.FindEntities("enemy");
+if (enemies.Length > 0) {
+    var chosen = this.RandomEntity(enemies);
+    chosen.Sprite("enemySheet", 2, 1, 6);
+}
+With separately obtained, non-null references:
+var chosen = this.RandomEntity(enemy1, enemy2, enemy3);
+An array from FindEntities can be passed directly. Empty lists, null arrays, or
+any null reference raise an error; check FindEntity results before passing them.
+The result supports public Entity commands/properties. The function accepts
+entity instances, not resource-name strings, integers or other object types.
+Local variables last within the current event invocation. No entity spawning,
+cloning or cross-Level search is performed. Available in Entity events.
+
+Math commands
+Available in Entity events and Level creation code, including this.Command(...).
+All inputs use double; all results use double except Sign, which returns int.
+Integer and float inputs convert to double. Round/Floor/Ceil return whole-valued
+doubles, not int. Assign a result with var; use (float) when assigning to a float
+property, e.g. this.SpeedX = (float)this.Abs(this.SpeedX);
+Abs(double x) -> double: Absolute value.
+Sign(double x) -> int: Returns -1, 0 or 1; NaN raises an error.
+Round(double x) -> double: Nearest whole number; exact halves round to even.
+Floor(double x) -> double: Round down toward negative infinity.
+Ceil(double x) -> double: Round up toward positive infinity.
+Frac(double x) -> double: Fractional part, preserving the sign: Frac(-2.75) = -0.75.
+Sqrt(double x) -> double: Square root; negative inputs return NaN.
+Sqr(double x) -> double: Square: x multiplied by itself.
+Power(double x, double n) -> double: x raised to power n.
+Exp(double x) -> double: e raised to power x.
+Ln(double x) -> double: Natural logarithm, base e.
+Log2(double x) -> double: Base-2 logarithm.
+Log10(double x) -> double: Base-10 logarithm.
+LogN(double n, double x) -> double: Logarithm of x in base n; base comes first.
+Sin(double x) -> double: Sine; input in radians.
+Cos(double x) -> double: Cosine; input in radians.
+Tan(double x) -> double: Tangent; input in radians.
+ArcSin(double x) -> double: Inverse sine, radians; input must be from -1 through 1.
+ArcCos(double x) -> double: Inverse cosine, radians; input must be from -1 through 1.
+ArcTan(double x) -> double: Inverse tangent, radians.
+ArcTan2(double y, double x) -> double: Quadrant-aware angle in radians; y comes first.
+DegToRad(double x) -> double: Convert degrees to radians.
+RadToDeg(double x) -> double: Convert radians to degrees.
+Examples:
+var distance = this.Sqrt(this.Sqr(3) + this.Sqr(4)); // 5
+var radians = this.DegToRad(90); var wave = this.Sin(radians); // 1
+var angle = this.RadToDeg(this.ArcTan2(-1, 0)); // -90
+var logarithm = this.LogN(2, 8); // 3
+These are numeric functions with no units except the angle conversions. They do
+not move entities. ArcTan2 uses mathematical x/y coordinates; screen Y increases
+downward, whereas movement Direction increases toward up. For a movement heading
+use DirectionTo, or invert the y difference when using ArcTan2.
+Round uses midpoint-to-even: Round(2.5)=2, Round(3.5)=4, Round(-2.5)=-2.
+Frac subtracts the truncated integer part, so negative fractions remain negative.
+Standard .NET floating-point behavior applies: unsupported real domains yield
+NaN, overflow may yield infinity, and logarithms of zero yield negative infinity.
+For real logs use x>0, and for LogN use n>0 and n!=1. ArcSin/ArcCos outside [-1,1]
+yield NaN. Sign(NaN) raises an error. Floating-point trig has rounding error, and
+Tan near odd multiples of pi/2 is unstable. ArcTan2(0,0) follows .NET behavior;
+it does not define a useful direction. These commands are pure calculations and
+do not accept or return entity references. All names are case-sensitive.
+
+PointDistance(double x1, double y1, double x2, double y2) -> double
+Returns straight-line Euclidean distance between two 2D points. Argument order
+is start X, start Y, end X, end Y. Level coordinates give a result in pixels.
+Example: var distance = this.PointDistance(0, 0, 3, 4); // 5
+Available in Entity and Level code. Negative coordinates work and identical
+points return zero. Uses a hypot calculation to avoid unnecessary intermediate
+square overflow. Extremely large coordinate differences may still overflow;
+NaN/infinite inputs follow standard floating-point behavior. Unlike DistanceTo,
+neither point is implicitly this entity's position. Does not move anything.
+
+Text and number conversions
+Available in Entity and Level code, with this.Chr(...), this.Real(...), etc.
+Chr(int value) -> string: returns the single ASCII character with code value.
+Example: var letter = this.Chr(65); // "A". Valid codes are 0 through 127, including
+control characters; other codes raise an error. No extended-ASCII code page or
+Unicode code-point conversion is implied.
+Ord(string text) -> int: returns the ASCII code of the first character.
+Example: var code = this.Ord("Apple"); // 65. Remaining characters are ignored.
+Null/empty text or a non-ASCII first character raises an error.
+Real(string text) -> double: parses a finite real number using an invariant
+format: decimal dot, optional sign, whitespace around the number, and exponent.
+Example: var number = this.Real("-1.25e2"); // -125. Thousands separators,
+decimal commas, invalid text and NaN/infinity are rejected. Null raises an error.
+String(double value) -> string: finite number to fixed-format text. Whole values
+have no decimal places; otherwise exactly two, rounding to nearest with ties to
+even (subject to the input's binary floating-point representation).
+Example: var text = this.String(12); // "12"
+Example: var text = this.String(12.5); // "12.50"
+A fractional value that rounds to a whole number still keeps two places.
+StringFormat(double value, int total, int decimals) -> string: format to exactly
+decimals decimal places, then pad on the left with spaces to at least total
+characters. The sign and decimal dot count toward total. Longer values are never
+truncated. Example: this.StringFormat(12.5, 8, 2) returns "   12.50".
+Width total accepts 0..4096; decimals accepts 0..99; invalid values raise an
+error. Rounding follows .NET fixed-point formatting with midpoint-to-even. Neither
+formatting command uses grouping separators or scientific notation. Both reject
+non-finite numbers. All conversions use the decimal dot regardless of OS locale.
+These commands return values and do not modify their arguments or an entity.
+
+String commands — camelCase spelling
+Available in Entity and Level code; all names are case-sensitive. Positions start
+at 1; stringPos uses 0 for no match. Search is case-sensitive ordinal. Index/count
+use .NET UTF-16 units: a supplementary Unicode character occupies two positions.
+Indices below 1 and negative counts raise an error; null inputs raise an error.
+stringPos(string substring, string text) -> int: First match position, starting at 1; 0 when missing.
+stringCopy(string text, int index, int count) -> string: Copy up to count characters, beginning at 1-based index.
+stringCharAt(string text, int index) -> string: Character at a 1-based position, or empty text past the end.
+stringDelete(string text, int index, int count) -> string: Return text with up to count characters removed.
+stringInsert(string substring, string text, int index) -> string: Insert substring before a 1-based position; positions past the end append.
+stringReplace(string text, string substring, string replacement) -> string: Replace the first occurrence only.
+stringReplaceAll(string text, string substring, string replacement) -> string: Replace every non-overlapping occurrence.
+stringCount(string substring, string text) -> int: Count non-overlapping occurrences.
+stringLower(string text) -> string: Lowercase copy using invariant case rules.
+stringUpper(string text) -> string: Uppercase copy using invariant case rules.
+stringRepeat(string text, int count) -> string: Repeat text count times.
+stringLetters(string text) -> string: Keep Unicode letters only.
+stringDigits(string text) -> string: Keep Unicode decimal digits only.
+stringLettersDigits(string text) -> string: Keep Unicode letters and decimal digits only.
+Example: var position = this.stringPos("cat", "a cat"); // 3
+Example: var piece = this.stringCopy("BlastGFX", 6, 3); // "GFX"
+Example: var text = this.stringReplace("red red", "red", "blue"); // "blue red"
+Copy ranges extending past the end are shortened; copying or character lookup
+starting after the end returns empty text. Delete ranges extending past the end
+are shortened; a start after the end leaves text unchanged. Insert uses positions
+1..length+1; larger positions append. Counts of zero copy/delete/repeat nothing.
+An empty search substring yields position/count 0 and leaves replacement text
+unchanged. Counts and replacements do not overlap: stringCount("aa", "aaa")=1.
+Case conversion is independent of system language. Letter/digit filters support
+Unicode code points, preserve their order, and discard punctuation and spaces;
+combining marks are not letters and are removed. Repeat output is limited to
+16,777,216 UTF-16 units; larger requests raise an error. All commands return new
+values without changing their arguments or entity properties. The spelling
+stringLettersDigits is used for the combined letters-and-digits filter.
+
+Date/time commands — camelCase
+Available in Entity and Level code. Dates are C# DateTime values (use var), not
+GameMaker serial numbers. Calendar range is years 1..9999, Gregorian calendar.
+Current values use the runtime computer's local wall clock with DateTimeKind
+Unspecified; they are not UTC instants. Created dates have no time-zone offset.
+A time-only value is anchored to 0001-01-01, since DateTime has no zero-date.
+Do not interpret that anchor as a gameplay date. Daylight-saving/offset conversion
+is not performed. Spans subtract wall-clock values, not timezone-aware instants.
+dateCurrentDatetime() -> DateTime: Current local date and time.
+dateCurrentDate() -> DateTime: Current local date, at midnight.
+dateCurrentTime() -> DateTime: Current local time, anchored to 0001-01-01.
+dateCreateDatetime(int year, int month, int day, int hour, int minute, int second) -> DateTime: Create a local wall-clock date and time.
+dateCreateDate(int year, int month, int day) -> DateTime: Create a date at midnight.
+dateCreateTime(int hour, int minute, int second) -> DateTime: Create a time anchored to 0001-01-01.
+dateValidDatetime(int year, int month, int day, int hour, int minute, int second) -> bool: Whether all supplied date/time components are valid.
+dateValidDate(int year, int month, int day) -> bool: Whether the supplied date is valid.
+dateValidTime(int hour, int minute, int second) -> bool: Whether the supplied time is valid.
+dateIncYear(DateTime date, int amount) -> DateTime: Return a new date shifted by the given integer year count; negative amounts go backward.
+dateIncMonth(DateTime date, int amount) -> DateTime: Return a new date shifted by the given integer month count; negative amounts go backward.
+dateIncWeek(DateTime date, int amount) -> DateTime: Return a new date shifted by the given integer week count; negative amounts go backward.
+dateIncDay(DateTime date, int amount) -> DateTime: Return a new date shifted by the given integer day count; negative amounts go backward.
+dateIncHour(DateTime date, int amount) -> DateTime: Return a new date shifted by the given integer hour count; negative amounts go backward.
+dateIncMinute(DateTime date, int amount) -> DateTime: Return a new date shifted by the given integer minute count; negative amounts go backward.
+dateIncSecond(DateTime date, int amount) -> DateTime: Return a new date shifted by the given integer second count; negative amounts go backward.
+dateGetYear(DateTime date) -> int: Calendar year.
+dateGetMonth(DateTime date) -> int: Month, 1 through 12.
+dateGetWeek(DateTime date) -> int: ISO week, 1 through 53; use ISO rules at year boundaries.
+dateGetDay(DateTime date) -> int: Day of month, starting at 1.
+dateGetHour(DateTime date) -> int: Hour, 0 through 23.
+dateGetMinute(DateTime date) -> int: Minute, 0 through 59.
+dateGetSecond(DateTime date) -> int: Second, 0 through 59.
+dateGetWeekday(DateTime date) -> int: Sunday=0 through Saturday=6.
+dateGetDayOfYear(DateTime date) -> int: Day of year, starting at 1.
+dateGetHourOfYear(DateTime date) -> int: Completed hours since January 1 midnight, starting at 0.
+dateGetMinuteOfYear(DateTime date) -> int: Completed minutes since January 1 midnight, starting at 0.
+dateGetSecondOfYear(DateTime date) -> int: Completed seconds since January 1 midnight, starting at 0.
+dateYearSpan(DateTime date1, DateTime date2) -> double: Nonnegative fractional year difference. Uses average calendar units, not anniversary counting.
+dateMonthSpan(DateTime date1, DateTime date2) -> double: Nonnegative fractional month difference. Uses average calendar units, not anniversary counting.
+dateWeekSpan(DateTime date1, DateTime date2) -> double: Nonnegative fractional week difference.
+dateDaySpan(DateTime date1, DateTime date2) -> double: Nonnegative fractional day difference.
+dateHourSpan(DateTime date1, DateTime date2) -> double: Nonnegative fractional hour difference.
+dateMinuteSpan(DateTime date1, DateTime date2) -> double: Nonnegative fractional minute difference.
+dateSecondSpan(DateTime date1, DateTime date2) -> double: Nonnegative fractional second difference.
+dateCompareDatetime(DateTime date1, DateTime date2) -> int: Compare full values: -1, 0 or 1.
+dateCompareDate(DateTime date1, DateTime date2) -> int: Compare date parts only: -1, 0 or 1.
+dateCompareTime(DateTime date1, DateTime date2) -> int: Compare time parts only: -1, 0 or 1.
+dateDateOf(DateTime date) -> DateTime: Remove the time, giving midnight.
+dateTimeOf(DateTime date) -> DateTime: Keep time, with date anchored to 0001-01-01.
+dateDatetimeString(DateTime date) -> string: Date and time formatted in the system culture.
+dateDateString(DateTime date) -> string: Date formatted in the system culture.
+dateTimeString(DateTime date) -> string: Time formatted in the system culture.
+dateDaysInMonth(DateTime date) -> int: Days in the given month.
+dateDaysInYear(DateTime date) -> int: Days in the given year.
+dateLeapYear(DateTime date) -> bool: Whether the year is a leap year.
+dateIsToday(DateTime date) -> bool: Whether the date is today in the system time zone.
+Examples:
+var now = this.dateCurrentDatetime();
+var birthday = this.dateCreateDate(2030, 5, 12);
+var later = this.dateIncDay(birthday, 10);
+var difference = this.dateDaySpan(birthday, later); // 10
+var label = this.dateDatetimeString(now);
+Create commands raise an error for invalid dates/times; validation commands
+return false instead. Hours 0..23, minutes/seconds 0..59; no leap seconds. Integer
+increments accept negatives; overflow beyond the DateTime range raises an error.
+Year/month increments clamp a missing target day to that month's last valid day
+(e.g. January 31 plus one month). Inputs are never modified.
+All spans are absolute, nonnegative, and fractional. A year span is days/365.25;
+a month span is days/(365.25/12), not exact calendar anniversaries. Smaller spans
+use fixed 7-day weeks, 24-hour days and 60-unit hours/minutes. Year/month values
+are approximations even for a complete calendar year/month.
+ISO week numbers may belong to the preceding/following ISO week-year;
+dateGetYear remains the ordinary calendar year. Weekday is Sunday 0..Saturday 6.
+DayOfYear is 1-based; HourOfYear/MinuteOfYear/SecondOfYear count completed units
+from January 1 midnight and are 0-based. Compare functions ignore DateTime.Kind;
+use consistently interpreted values. DateOf sets time to midnight; TimeOf keeps
+all time ticks. System-format strings vary by culture and are for display, not
+stable storage. No timer scheduling, waiting or clock modification is performed.
+
+Lowercase entity positions
+x and y are readable/writable float properties in Level pixels, with positive X
+rightward and positive Y downward. this.x and this.y target the current entity;
+enemy.x and enemy.y target a referenced entity. Uppercase X/Y remain compatible
+aliases of the same values. Example: this.x = 100; this.y += 20;
+Assignments preserve velocity and require finite numbers. Dynamic physics still
+resolves collisions; property assignment does not bypass physical constraints.
+These are properties rather than commands, so they are not added as function
+signatures to Commands.txt. They are documented here and in IntelliSense.
+
+Lowercase movement properties
+direction and speed are read/write float aliases of Direction and Speed.
+this.direction uses degrees counterclockwise: 0 right, 90 up, 180 left, 270 down.
+Angles wrap into [0,360); 360 is equivalent to 0. A stopped entity remembers its
+heading. Setting direction preserves speed and replaces ordinary/path movement
+with velocity movement. Example: this.direction = 90; this.speed = 120;
+speed is a nonnegative magnitude in pixels per second (not pixels per step).
+At speed 120, one second of movement covers 120 pixels regardless of frame rate.
+Setting it preserves direction; 0 stops ordinary movement. Assignments persist
+until changed. A path uses PathSpeed instead and overrides normal speed while
+running. A referenced entity can be targeted with enemy.direction/enemy.speed.
+The lowercase names share the exact existing uppercase values and validation.
+
+placeFree(float x, float y) -> bool
+Returns true if this entity's current collision mask, placed at Level coordinates
+(x,y), overlaps no other Solid entity. Does not move anything. Excludes itself;
+ignores None/Trigger entities. Uses the native alpha/rectangle masks, integer
+pixel placement (floor), and includes the optional solid demo floor. Example:
+if (this.placeFree(this.x + 4, this.y)) { this.x += 4; }
+A reference can query its own mask: enemy.placeFree(200,100). Physics bodies are
+checked using their sprite masks, not Box2D's approximate convex polygon. Visual
+rotation, flipping and directional-facing rows do not transform collision masks.
+Checks the candidate destination only, not a swept path. Level edges are not
+walls. Collision queries use the latest native physics positions and currently
+loaded masks; sprite changes and other script changes pending in this frame
+are applied afterward. Use in Game Loop; On Spawn queries are not supported
+because native masks are not loaded yet and raise a clear error. Missing masks
+also raise an error. Finite coordinates within +/-100,000,000 pixels are required.
+Each call queries the native runner synchronously; avoid pixel-scanning loops.
+New gameplay API names use camelCase from now on; existing names remain valid.
+
+for statement
+for (initialization; condition; increment) { statements }
+Standard C# counted loop, available in every event body and full script. It is a
+statement, not a function, and returns no value. Initialization runs once; the
+condition is checked before each iteration; increment runs after each completed
+iteration. Example in Level On Spawn:
+for (var i = 0; i < 5; i++) {
+    this.CreateEntity("strawberry", 100 + i * 150, 20);
+}
+This creates five entities, with i taking values 0 through 4. The loop variable
+is local to the loop. i++ adds one; i-- subtracts one. break exits the loop;
+continue skips the remaining body and proceeds to the increment/next check.
+Loops can contain conditions and other loops. Braces group multiple statements;
+standard C# also permits a single following statement without braces. Colon-style
+for shorthand is not implemented. No callbacks or functions must be declared by
+the user. Every iteration runs in the same event/frame; a loop does not wait for
+another frame. In Game Loop, the complete for statement repeats each frame.
+Conditions must terminate: an endless/very large loop blocks the game event and
+may hit the preview host response timeout. Use Timer for activity over time.
+
+switch statement
+switch (value) { case constant: statements; break; default: statements; break; }
+Standard C# selection statement, available in every event body and full script.
+Evaluates value once and executes the matching case; default runs if no case
+matches. Without a matching case or default, nothing runs. Returns no value.
+Example in Game Loop:
+var action = this.randomChoiceInt(0, 1, 2);
+switch (action) {
+    case 0:
+        this.direction = 0;
+        break;
+    case 1:
+        this.direction = 90;
+        break;
+    default:
+        this.speed = 0;
+        break;
+}
+case labels may be integer/string constants or enum values. C# pattern cases
+also work. Multiple case labels can share one body. A nonempty case must end
+with break, return, throw, or explicit goto case/default; it cannot accidentally
+fall through into the next case. break exits the switch, not a surrounding for
+loop. default is optional. Matching strings is case-sensitive. Declare reusable
+variables before the switch, or use case-local braces to avoid scope conflicts.
+The entire switch runs in the current event; in Game Loop it runs each frame.
+The example redraws a random action each frame; use an input/timer condition
+when it should run only on a particular event. switch uses native C# syntax,
+not the optional colon form used for simple if statements.
+
+with statement
+with (target) { this.command(...); }
+BlastGFX event-body statement that runs a block for selected Entity instances.
+Targets can be an Entity resource name (all instances of that name in this Level),
+an entity reference, an array from FindEntities, or this.all. A missing name,
+null reference or empty array runs zero times. Each selection is snapshotted
+before the block. No entity copies are made; changing this.x affects the target.
+Example in an Entity Game Loop:
+with ("enemy") {
+    this.Sprite("enemySheet", 2, 1, 6);
+}
+Example: var enemy = this.FindEntity("enemy"); with (enemy) { this.speed = 0; }
+Inside the block use explicit this. for target commands/properties. Bare calls
+still follow C# enclosing-entity resolution; they are not implicitly retargeted.
+Outside, this again means the original entity. Locals from outside remain usable.
+Nested with blocks retarget this to their own selected entity. break ends the
+selection loop; continue skips to its next entity. return exits the entire event.
+The helper expands this syntax into C# during event-wrapper generation. It is
+supported in Entity .code event bodies, not full .cs scripts or Level creation
+code. Full scripts can use foreach over FindEntities and explicit references.
+All original instances are registered before On Spawn, though later targets may
+not have run their own On Spawn callback. Changes still follow normal event order.
+this.other is reserved but unavailable until collision events provide that context.
+Quoted text/comments are preserved as literals; this inside interpolated strings
+is not retargeted. Store target values in locals before interpolating, or concatenate
+this.EntityName + " text". For nested lambdas, captured this is the selected entity.
+with itself does not remove or create entities; entityDestroy can be called inside it.
+
+entityDestroy() -> void
+Removes the targeted instance from gameplay. this.entityDestroy() targets this
+entity; enemy.entityDestroy() targets a reference. Example: with ("enemy") {
+this.entityDestroy(); } Repeated calls are harmless. isDestroyed is a read-only
+bool for retained references. FindEntity/FindEntities, counts and future with
+selections exclude destroyed entities immediately. Their later input/Game Loop
+callbacks and movement stop. Current C# statements continue until their block
+returns: use return after self-destruction to stop the rest of that event.
+The native runner removes its physics body and hides it before the next physics
+step/render. Any attached grab joint is invalidated with the body. Solid/point
+queries ignore destroyed instances after synchronization. A target's destruction
+is applied to native collision queries on the next host/native synchronization.
+References remain objects for safe isDestroyed checks; they do not become null.
+No resource file, sprite asset or other instance is deleted. Per-instance runtime
+slots remain reserved until Level exit to preserve stable reference identity.
+
+entityChange(EntityScript oldEntity, string newEntity) -> EntityScript
+entityChange(string oldEntity, string newEntity) -> EntityScript
+Replace a selected instance with a new instance of an existing Entity resource.
+The string oldEntity selects the first matching live instance in this Level;
+the reference form selects exactly that instance. newEntity is a resource name.
+Example: var ghost = this.entityChange(this, "ghostEntity");
+The replacement keeps X/Y and velocity, receives the new Entity's sprite,
+collision/physics settings and script, and runs On Spawn once. It starts its
+Game Loop on the next frame. The return value is the new live reference; previous
+references are destroyed and can be checked with isDestroyed. Custom fields,
+timers and path progress are not transferred. Same-name replacement restarts an
+instance rather than doing nothing. Missing resources/targets raise an error.
+No disk resource is modified. The native sprite/body changes before the next
+render after script synchronization; the in-progress physics step may still use
+the previous body's settings. If replacing this, return afterward to avoid
+executing further statements on the old instance. No special entityDestroy
+arguments are added: destruction remains this.entityDestroy() or enemy.entityDestroy().
+
+entityCount — integer instance count
+entityCount(string entity) -> int
+entityCount(EntityScript entity) -> int
+entityCount(CollisionTarget target) -> int
+Returns the number of live instances in this Level. A resource-name string counts
+all instances of that exact Entity type. A reference counts all instances of its
+EntityName/type. this.all counts every live instance, including this. Missing
+names return 0, destroyed entities are excluded, and names are case sensitive.
+Example: var total = this.entityCount("enemy");
+Example: var everything = this.entityCount(this.all);
+Null references/blank names raise an error; other has no context yet. Counts
+reflect destruction/replacement immediately in Entity events. The string overload
+also works in Level On Spawn, counting creation requests recorded so far.
+The result is int, not an array. Use FindEntities("enemy") separately for an
+array of references, or with ("enemy") to apply code to every matching instance.
+InstanceTotal remains a compatible numeric count. No entities are modified.
+
+Arrays
+Standard C# arrays work in all event bodies. No special engine class is required.
+Examples:
+var numbers = new[] { 10, 20, 30 };
+int[] scores = new int[5]; // five slots, initially zero
+numbers[1] = 25;
+var first = numbers[0];
+var length = numbers.Length;
+Arrays use 0-based indices: first is 0, last is Length-1. Reading or writing an
+invalid index raises an error. Arrays have a fixed length; create a new array
+or use a C# List<T> when resizable storage is needed. Array.Length is read-only.
+Local arrays in Game Loop are recreated whenever their declaration executes;
+they do not automatically persist across events or frames.
+for (var i = 0; i < numbers.Length; i++) { numbers[i] += 1; }
+foreach (var enemy in this.FindEntities("enemy")) {
+    enemy.speed = 100;
+}
+foreach visits elements in order. Its loop variable cannot be reassigned, but
+properties on a referenced entity can be changed. break exits; continue skips
+to the next element. An empty array performs zero iterations. A null array is
+not an empty array and cannot be indexed/iterated. A snapshot can also be used
+with the with statement: with (enemies) { this.speed = 0; }
+
+entityReturnArray — Entity instance arrays
+entityReturnArray(string entity) -> EntityScript[]
+entityReturnArray(EntityScript entity) -> EntityScript[]
+entityReturnArray(CollisionTarget target) -> EntityScript[]
+Returns references to all matching live instances in this Level, in creation
+order. A string is an exact Entity resource name; a reference selects that type;
+this.all selects every live entity. Missing names return an empty array. Null
+references/blank names raise an error; other has no collision event context yet.
+Example: var enemies = this.entityReturnArray("enemy");
+var total = enemies.Length;
+if (total > 0) { enemies[0].speed = 100; }
+foreach (var enemy in enemies) { enemy.direction = 180; }
+Arrays use zero-based indices and hold references to actual instances. The
+snapshot does not refresh automatically; retained destroyed entries can be
+checked with isDestroyed. A fresh query excludes them. Changing an array slot
+does not change the Level. No instances are created or copied. Available in
+Entity events; Level creation code runs before instances exist. entityCount
+returns an integer; entityReturnArray returns the separate array. FindEntities
+remains an older compatible lookup. with (enemies) also accepts the result.
+
+Array functions — camelCase
+Available in Entity and Level code for typed C# arrays. Generic T is inferred
+from the array; users do not normally write <T>. Numeric, string and Entity
+reference arrays work, except sorting requires comparable element types.
+All indices are 0-based; null arrays and invalid indices raise an error.
+arrayLength<T>(T[] array): Number of elements; returns int.
+arrayGet<T>(T[] array, int index): Return the element at a zero-based index.
+arraySet<T>(T[] array, int index, T value): Change an existing slot in place; returns nothing.
+arrayAdd<T>(T[] array, T value): Return a new array with value appended.
+arrayInsert<T>(T[] array, int index, T value): Return a new array with value inserted before index; Length appends.
+arrayRemove<T>(T[] array, T value): Return a new array with the first matching value removed.
+arrayRemoveAt<T>(T[] array, int index): Return a new array with the indexed slot removed.
+arrayContains<T>(T[] array, T value): Whether a matching value exists; returns bool.
+arrayIndexOf<T>(T[] array, T value): First matching index; -1 when missing.
+arrayCopy<T>(T[] array): Return a shallow copy of the array.
+arrayReverse<T>(T[] array): Return a copy in reverse order.
+arraySort<T>(T[] array): Return a sorted copy, ascending. Numbers or other comparable values; strings use ordinal order.
+arrayShuffle<T>(T[] array): Return a randomly shuffled copy.
+arrayClear<T>(T[] array): Return an empty array of the same element type.
+arrayResize<T>(T[] array, int length): Return a copy at the new length; added slots have default values.
+Examples:
+var numbers = new[] { 10, 20, 30 };
+numbers = this.arrayAdd(numbers, 40);
+this.arraySet(numbers, 0, 5);
+var first = this.arrayGet(numbers, 0);
+numbers = this.arrayRemoveAt(numbers, 1);
+var total = this.arrayLength(numbers);
+var sorted = this.arraySort(numbers);
+var enemies = this.entityReturnArray("enemy");
+if (this.arrayLength(enemies) > 0) { this.arrayGet(enemies, 0).speed = 100; }
+Except arraySet, functions do not change the input array: assign their result
+when you want to keep the changed size/order. arrayClear returns a zero-length
+array; it does not reset every existing slot. arrayResize preserves the first
+min(oldLength,newLength) elements; added int slots are 0 and reference slots null.
+Insertion permits index Length; reads/writes/removals do not. Remove with no
+match returns an unchanged copy; Remove deletes only the first duplicate.
+Searching uses normal C# equality (Entity instances compare by reference).
+IndexOf returns -1 for no match, unlike stringPos's 0. Copies, sorting, reversing,
+resizing and shuffling are shallow: Entity references still point to the same
+instances. Sorting Entity arrays by a custom property is not supported by this
+helper; use normal C# LINQ/comparers. String sorting is case-sensitive ordinal,
+independent of system culture. Shuffling uses Fisher-Yates and may produce the
+original order. Large allocations follow normal .NET limits. There is no automatic
+spawning/destruction when adding/removing an Entity reference in an array.
+
+Array properties: .count, .first, .last
+Read-only properties on arrays in BlastGFX scripts (using BlastGFX namespace).
+.count -> int returns the number of elements. .first -> T returns element 0; .last -> T returns
+element Length-1. These are values, not indices. Empty arrays have count 0;
+first/last on an empty array raise InvalidOperationException, so check count.
+Null arrays raise ArgumentNullException. Properties do not change the array.
+Example:
+var enemies = this.entityReturnArray("enemy");
+if (enemies.count > 0) { enemies.first.speed = 100; }
+var total = enemies.count;
+Implemented using C# 14 extension properties; full scripts need using BlastGFX.
+Entity elements remain live references. Count includes every slot, including
+null or destroyed entries retained in an older snapshot. Refresh the entity array
+for the latest set of live instances. Standard .Length still works.
+
+Numeric array extremes
+.high -> T returns the highest numeric element; .low -> T returns the lowest.
+Available on numeric arrays (int[], float[], double[], decimal[], etc.). These
+are values, not indices. Example: var numbers = new[] { 5, 12, -3 };
+var highest = numbers.high; // 12
+var lowest = numbers.low; // -3
+No sorting or mutation occurs. The result preserves the element's numeric type.
+An empty array raises InvalidOperationException; a null array raises an error.
+Check numbers.count > 0 first. Non-numeric Entity/string arrays do not expose
+these properties. Floating-point NaN ordering follows the numeric comparer.
+
+Numeric array .total
+.total -> T sums the numeric values, preserving the array element type. It does
+not count them: use .count for that. Example: new[] { 5, 12, -3 }.total is 14.
+Empty numeric arrays return zero; null arrays raise an error. Integer/decimal
+overflow raises OverflowException. Floating-point totals may accumulate rounding
+error or become infinity/NaN. It does not mutate the array. Entity/string arrays
+do not expose .total. .first/.last/.high/.low still require nonempty arrays.
+
+Array ordering
+arrayOrderAscending<T>(T[] array) -> T[]: sorted copy, lowest to highest.
+arrayOrderDescending<T>(T[] array) -> T[]: sorted copy, highest to lowest.
+Example: numbers = this.arrayOrderAscending(numbers);
+Example: numbers = this.arrayOrderDescending(numbers);
+Both preserve the input array, duplicates, length and element type. Comparable
+values such as numbers and strings work; string order is case-sensitive ordinal.
+Empty arrays return empty copies. Null arrays raise an error. Entity references
+cannot be ordered directly by these helpers; no property key is implied.
+arraySort remains a compatible ascending-order function.
+
+Additional array queries
+All functions work in Entity and Level code, use camelCase, and leave the source
+array unchanged. Copies are shallow: Entity objects retain reference identity.
+Indices are zero-based. Null arrays or null callback arguments raise an error.
+.average -> double: mean of numeric values. Empty arrays raise an error; check
+.count > 0. Values convert to double; decimal/large-integer precision can be lost.
+The weighted mean avoids summing finite double values into an intermediate
+infinity. NaN/infinite inputs follow floating-point behavior. No array mutation.
+Example: var average = new[] { 5, 12, -3 }.average;
+arrayMinIndex(T[] array): Index of the lowest numeric value; first tie wins; -1 for empty.
+arrayMaxIndex(T[] array): Index of the highest numeric value; first tie wins; -1 for empty.
+arrayUnique(T[] array): Return a copy without duplicates, keeping first-occurrence order.
+arraySlice(T[] array, int start, int count): Copy a section from a zero-based start; count is shortened at the end.
+arrayJoin(T[] first, T[] second): Return one new array with both arrays joined in order.
+arrayFind(T[] array, Func<T,bool> condition): Return the first matching value, or default(T) when missing.
+arrayFilter(T[] array, Func<T,bool> condition): Return all values matching the condition in their original order.
+arrayAny(T[] array, Func<T,bool> condition): True if any value matches; false for empty.
+arrayAll(T[] array, Func<T,bool> condition): True if every value matches; true for empty.
+arrayOrderBy(T[] array, Func<T,TKey> property, bool ascending = true): Stable ordered copy using a property/calculated key. Set ascending false to reverse.
+arrayOrderBy<T>(T[] array, string property, bool ascending = true) -> T[]:
+Stable ordering by a readable public property/field named with a string. Names
+are exact and case-sensitive, with no nested property paths. Example:
+var bySpeed = this.arrayOrderBy(enemies, "speed");
+var fastestFirst = this.arrayOrderBy(enemies, "speed", false);
+A null element, missing member, getter error or incomparable key values raises
+an error. Empty arrays return an empty copy without accessing a property. The
+selector version supports computed keys and typed fields:
+var nearestFirst = this.arrayOrderBy(enemies,
+    enemy => this.PointDistance(this.x, this.y, enemy.x, enemy.y));
+String keys use case-sensitive ordinal order. Equal keys keep their input order
+in both ascending and descending modes. Numeric keys must be mutually comparable
+(same numeric type for the named-property version). Key selectors run once per
+element while sorting. Do not modify the array from a callback.
+Examples of conditions (C# lambda expressions, no function declaration needed):
+var fast = this.arrayFilter(enemies, enemy => enemy.speed > 100);
+var firstFast = this.arrayFind(enemies, enemy => enemy.speed > 100);
+var anyFast = this.arrayAny(enemies, enemy => enemy.speed > 100);
+var allFast = this.arrayAll(enemies, enemy => enemy.speed > 100);
+Find/Any/All stop once the answer is determined; Filter evaluates every element.
+Find returns null for a missing reference and default(T), such as 0, for a missing
+value-type result. Use Any first when the default value could also be a valid
+match. All on an empty array is true; Any is false. Callback errors propagate.
+Unique uses default C# equality, including reference equality for Entities. Slice
+allows start from 0 through Length; negative count/start or start beyond Length
+raises an error. A request longer than the remaining values is shortened. A slice
+starting at Length is empty. Join accepts two arrays of the same element type.
+MinIndex/MaxIndex work on numeric arrays and return the first tied index, or -1
+for empty. NaN ordering follows the numeric comparer used by .high/.low.
+
+Runtime timing and calendar properties — camelCase
+Shared across Entity and Level scripts in one game process. Properties are read
+without parentheses, and can use this. prefix. Units and access rules:
+levelSpeed: Read/write int: shared configured Game Loop/frame cap, 0 unlimited, 1–1000 per second. Does not change movement units or physics timestep.
+fps: Read-only double: measured drawn frames per second, refreshed about every half second; initially zero.
+currentTime: Read-only long: monotonic milliseconds since system startup, not wall-clock time.
+currentYear: Read-only local calendar year.
+currentMonth: Read-only local month, 1–12.
+currentDay: Read-only local day of month, 1–31.
+currentWeekday: Read-only local weekday: 1 Sunday through 7 Saturday.
+currentHour: Read-only local hour, 0–23.
+currentMinute: Read-only local minute, 0–59.
+currentSecond: Read-only local second, 0–59.
+Example: this.levelSpeed = 60;
+var drawingRate = this.fps;
+var bootMilliseconds = this.currentTime;
+var year = this.currentYear;
+levelSpeed starts from the saved Game FPS setting. A script change affects the
+running preview after synchronization, not the saved settings. All instances
+share it; later assignments win. Game Loop and drawing currently run together,
+so this is a target maximum rather than a separately scheduled fixed-rate update.
+VSync, slow code or rendering can reduce the achieved rate. Physics remains fixed
+at 60 Hz and movement speeds remain pixels/second. 0 means no explicit cap.
+fps is calculated from completed native draws using unclamped real elapsed time,
+not the capped DeltaTime value. It is 0 until the first sample. Headless/unit
+runtimes have no drawn frames unless their host supplies telemetry. currentTime
+uses a 64-bit system uptime counter; use DeltaTime/Timer for normal gameplay.
+Local calendar reads are independent and can cross a second/date boundary; use
+one dateCurrentDatetime() snapshot when components must describe one instant.
+currentWeekday is 1..7, whereas dateGetWeekday intentionally remains 0..6.
+
+Current level/background and gameEnd
+level -> string (read-only): current Level resource name. Example:
+if (this.level == "CollisionTest") { this.speed = 100; }
+background -> string (read-only): first successfully loaded Background layer's
+resource name, or empty string when none is displayed. Native rendering reports
+changes on the next script frame. During Level construction, it is the first
+configured background name, before image loading is validated. Multiple layers
+still draw; this scalar identifies the primary layer, not every layer.
+Example: if (this.background == "b1") { this.speed = 50; }
+Names are case-sensitive strings, not filenames or numeric IDs. Reading these
+properties does not change levels/backgrounds. Available in Entity and Level code.
+gameEnd() -> void: request that the entire running game stop. In the editor this
+closes the native game runner and script host and returns to editing; it does not
+close BlastGFX or delete/save assets. In a standalone runner the game process
+exits. Example: if (this.KeyPressed(Key.Escape)) { this.gameEnd(); return; }
+The current block's remaining C# statements still run unless it returns. Further
+Entity callbacks, movement and drawing stop at the next synchronization. Repeated
+calls are harmless. No process-killing command or operating-system shutdown is
+performed. The request is shared by the whole game, not just this entity.
+
+Planned save/load names (not implemented)
+gameSave() is reserved for saving game state; gameLoad() for restoring it.
+Save format, slots, state coverage and failure behavior will be designed later.
+No working signatures or fake save/load stubs are published in Commands.txt or
+IntelliSense until persistence is implemented. gameEnd does not auto-save.
+
+lives — global game variable
+lives -> int (read/write). Shared by all Entity and Level scripts, not a separate
+per-instance health value. Starts at 3 in a new game process. Example:
+this.lives -= 1;
+if (this.lives <= 0) { this.gameEnd(); return; }
+Assignments persist for the running game and are visible to every script. Zero
+or negative values are allowed and do not automatically stop/restart the game.
+No sprite collision deducts lives unless gameplay code does so. No save-state
+persistence is implied; restarting the game process starts at 3 again. Reading
+lives through an entity reference accesses this same global value, not its own
+personal lives counter. Use a custom entity field for individual health.
+
+score and health — global game variables
+score -> int (read/write), starts at 0 in a new game process.
+health -> int (read/write), starts at 100 in a new game process.
+Like lives, each is shared across all Entity and Level scripts. Example:
+this.score += 100;
+this.health -= 10;
+if (this.health <= 0) { this.lives -= 1; this.health = 100; }
+No automatic damage, health/life reset, score award or game ending is implied.
+Values are not clamped and may be negative or exceed their starting values. The
+example must run only on the intended event/condition to avoid repeating every
+frame. No save-state persistence is implemented. enemy.health and this.health
+both access the same global health; define a separate custom instance variable
+(e.g. hitPoints) for independent enemy health. Restarting the game process resets
+score to 0 and health to 100. level changes do not reset these shared values.
+
+mouseX and mouseY
+Read-only float properties giving the shared mouse position in Level pixels.
+mouseX increases rightward; mouseY increases downward. Both use the same values
+as the compatible MouseX/MouseY names. Example:
+var targetX = this.mouseX;
+var targetY = this.mouseY;
+this.moveTowardsPoint(targetX, targetY, 200);
+Native display scaling and letterboxing are accounted for. Pointer positions
+outside the displayed Level may be negative or exceed its dimensions. Every
+Entity sees the same mouse position; these are input coordinates, not offsets
+relative to this entity. Updated before Game Loop in the native input frame.
+
+mouseButton
+Read-only MouseButton property: the currently held button, or MouseButton.None.
+Example: if (this.mouseButton == MouseButton.Left) { this.speed = 100; }
+Supported values: None, Left, Middle, Right, X1, X2. The value stays held across
+frames until release; it is not a pressed-once event. Use MousePressed for that.
+When several buttons are held, priority is Left, Middle, Right, X1, X2. Use
+MouseDown(button) to test simultaneous buttons independently. All entities read
+the same shared mouse state. Focus loss clears held state to None. No position,
+click simulation or button reassignment occurs when reading this property.
+
+Mouse button states and wheel — camelCase
+All Entity commands return bool, default to Left when button is omitted, and
+observe shared input for the current frame. Repeated polling does not consume it.
+mouseDown(MouseButton button = MouseButton.Left) -> bool: True while the button is held, including its first frame.
+mouseHeld(MouseButton button = MouseButton.Left) -> bool: Same held-state check as mouseDown.
+mousePressed(MouseButton button = MouseButton.Left) -> bool: True on the initial press frame.
+mouseReleased(MouseButton button = MouseButton.Left) -> bool: True on release of a tracked press.
+mouseClicked(MouseButton button = MouseButton.Left) -> bool: True when a tracked press is released, regardless of hold duration.
+mouseTapped(MouseButton button = MouseButton.Left) -> bool: True on release after at most 250 milliseconds.
+mouseDoubleClicked(MouseButton button = MouseButton.Left) -> bool: True on the second press of an SDL-recognized double-click.
+mouseWheelUp() -> bool: True when the net vertical wheel movement this frame is positive.
+mouseWheelDown() -> bool: True when the net vertical wheel movement this frame is negative.
+mouseWheelLeft() -> bool: True when the net horizontal wheel movement this frame is negative.
+mouseWheelRight() -> bool: True when the net horizontal wheel movement this frame is positive.
+mouseWheel / mouseWheelY -> float (read-only): signed vertical wheel delta.
+mouseWheelX -> float (read-only): signed horizontal wheel delta. Positive Y is
+up, negative Y down; positive X right, negative X left. Deltas reset each frame
+and sum all wheel events in that frame; opposite directions can cancel. Fractional
+trackpad/high-resolution scrolling is preserved. These are scroll units, not
+mouse coordinates, degrees or a cumulative wheel position. SDL flipped-direction
+events are normalized to the signs above. Physical settings/device sensitivity
+may affect the reported unit size.
+Example: if (this.mousePressed(MouseButton.Left)) { this.score += 1; }
+Example: if (this.mouseWheelUp()) { this.speed += 10; }
+Example: var scroll = this.mouseWheel;
+Clicked means a completed press/release, including a long hold or drag; it does
+not guarantee release over the original sprite. Tapped adds the short-duration
+limit. DoubleClicked uses SDL's system/configured click interval and distance,
+not a separate game timer. The second click still generates normal pressed and
+clicked checks. None is not a real input button; checks for it return false.
+Focus loss clears held buttons without generating a click/tap. Uppercase older
+MouseDown/Pressed/Released/Tapped commands remain compatible; use camelCase for
+new code. The wheel is independent of middle-button clicks (MouseButton.Middle).
+
+Colors (camelCase)
+Colors are uint numbers packed as 0xRRGGBBAA, including alpha. For example,
+0xFF0000FF is opaque red; 0xFF000080 is half-transparent red. Decimal uint
+numbers work too. Channel order is RGBA, not ARGB or GameMaker's packed BGR.
+Named constants: colorWhite, colorBlack, colorRed, colorGreen, colorBlue,
+colorYellow, colorCyan, colorMagenta, colorGray, colorOrange, colorTransparent.
+makeColorRgb(int red, int green, int blue) -> uint: opaque color, alpha 255.
+makeColorRgba(int red, int green, int blue, int alpha) -> uint: RGBA color.
+All input channels are integers 0–255; out-of-range values throw.
+makeColorHsv(int hue, int saturation, int value) -> uint: opaque HSV color.
+All HSV channels use 0–255. Hue 0 and 255 are red; 85 green; 170 blue.
+colorGetRed/Green/Blue/Alpha(uint color) -> int: extract a channel, 0–255.
+colorGetHue/Saturation/Value(uint color) -> int: convert RGB to HSV, 0–255.
+Hue is 0 for gray; HSV conversion ignores alpha and rounds channels.
+mergeColor(uint color1, uint color2, double amount) -> uint: interpolate all
+four RGBA channels. Amount must be finite and 0–1; 0 returns color1, 1 color2.
+Interpolation uses encoded RGB channel values, not linear-light color space.
+Example: var tint = makeColorRgba(30, 180, 240, 128);
+Example: var mixed = mergeColor(colorRed, colorBlue, 0.5);
+These color helpers work in both Entity and Level code. Drawing commands,
+text rendering and drawGetPixel are still pending native rendering integration;
+the helpers alone do not draw anything.
+
+Display commands (camelCase)
+These run through SDL on the native game thread. They are available in both
+Level and Entity scripts. Queries can run in On Spawn: before the game window
+exists they refer to the primary monitor. Once open they use the game's monitor.
+displayGetWidth() / displayGetHeight() -> int: current monitor mode in pixels,
+not the Level size or the embedded preview size.
+displayGetColorDepth() -> int: storage bits per pixel of the SDL display format (including padding).
+displayGetFrequency() -> double: refresh rate in Hz; preserves fractional rates.
+displaySetSize(int width, int height) -> bool: select a matching fullscreen mode.
+displaySetColorDepth(int coldepth) -> bool: select a matching pixel format.
+displaySetFrequency(double frequency) -> bool: select a matching refresh rate.
+displaySetAll(int width, int height, double frequency, int coldepth) -> bool:
+select an exact supported fullscreen mode; -1 keeps each current setting.
+displayTestAll(int width, int height, double frequency, int coldepth) -> bool:
+check the supported mode list without changing anything. Refresh tolerance .01Hz.
+displayReset() -> bool: restore the window's original fullscreen mode/state and
+original windowed size, captured when the native game window was created.
+Setters/reset need an existing standalone window (use Game Loop); they return
+false in the embedded editor preview. They do not resize the Level or change
+physics timing. Mode changes enter exclusive fullscreen and may be asynchronous
+on some window systems: true means SDL accepted the request, not confirmation
+from a later OS event. Unsupported modes return false, including unavailable
+16-bit formats. Closing the standalone game restores its desktop mode via SDL.
+displayMouseGetX() / displayMouseGetY() -> float: global desktop coordinates,
+which can be negative on multi-monitor desktops.
+displayMouseSet(float x, float y) -> bool: move the desktop pointer. Requires
+platform permission/support; Wayland may reject it. Coordinates must be finite.
+Example: var monitorWidth = displayGetWidth();
+Example: if (displayTestAll(1920, 1080, 60, -1)) { displaySetAll(1920, 1080, 60, -1); }
+Example: displayReset();
+
+Window commands (camelCase)
+All window setters return bool: true means SDL accepted the request. The window
+must exist: use Game Loop rather than Level creation/On Spawn. Unsupported
+requests return false. Getter defaults before window creation are 0/false/empty.
+windowSetVisible(bool visible) / windowGetVisible() -> bool: show/hide the game
+window; hidden windows do not normally receive keyboard input.
+windowSetFullscreen(bool full) / windowGetFullscreen() -> bool: fullscreen state.
+windowSetShowBorder(bool show) / windowGetShowBorder() -> bool: decorations;
+getter is false during fullscreen even if decorations are configured.
+windowSetShowIcons(bool show) -> bool: currently always false. SDL does not
+provide independent portable title-bar button control. windowGetShowIcons()
+reports whether a decorated windowed title bar is configured, not individual
+buttons guaranteed by the window manager.
+windowSetStayOnTop(bool stay) / windowGetStayOnTop() -> bool: always-on-top flag.
+windowSetSizeable(bool sizeable) / windowGetSizeable() -> bool: user resizing.
+windowSetCaption(string caption) -> bool / windowGetCaption() -> string:
+UTF-8 window title, maximum 4096 characters, no null characters. This changes
+only the running window caption, not the saved game title in Game.ini.
+windowSetCursor(int cursor) -> bool / windowGetCursor() -> int:
+SDL system cursor number 0–19. Common values: 0 arrow, 1 text, 2 wait,
+3 crosshair, 4 progress, 9 move, 10 forbidden, 11 pointing hand.
+windowSetColor(uint color) -> bool / windowGetColor() -> uint:
+RGBA clear color outside the Level drawing area. Uses makeColorRgba or named
+colors; it does not change background resources. SDL logical-presentation bars
+may remain black depending on the renderer. Default 0x22262CFF.
+windowSetRegionScale(float scale, bool adaptWindow = false) -> bool:
+0 stretches; negative values fit with aspect ratio; positive values use that
+scale in window-coordinate units, centered. Positive values up to 100 are
+accepted; other finite values down to -100 fit. adaptWindow requests a matching
+standalone window size for positive scales; the embedded preview keeps its size.
+windowGetRegionScale() -> float: last requested scale, initially -1. Before any
+explicit scale request, saved Game Settings scaling is used instead.
+windowSetPosition(int x, int y) -> bool: client position in desktop coordinates.
+windowSetSize(int w, int h) -> bool: client size, 1–32768 window-coordinate units.
+windowSetRectangle(int x, int y, int w, int h) -> bool: size and position together.
+windowCenter() -> bool: center on the current display.
+windowDefault() -> bool: leave fullscreen, restore startup size and center.
+windowGetX() / windowGetY() -> int: client desktop position.
+windowGetWidth() / windowGetHeight() -> int: client size in window-coordinate
+units (can differ from physical pixels on high-density screens).
+windowMouseGetX() / windowMouseGetY() -> float: pointer coordinates relative to
+the window client area, before Level scaling. Use mouseX/mouseY for Level coords.
+windowMouseSet(float x, float y) -> bool: request pointer movement inside the
+window, in the same client coordinates. SDL provides no success result for this
+warp; true means the request was issued, not that the OS allowed it.
+Embedded preview restrictions: geometry, visibility, fullscreen, decorations,
+resizability and stay-on-top setters return false; the editor owns those. Color,
+region scaling, cursor and pointer commands apply to the preview only. Caption
+changes affect the child game's title, not the editor's title.
+Example: windowSetCaption("BattleDroids — Wave 2");
+Example: windowSetSize(1280, 720); windowCenter();
+Example: windowMouseSet(windowGetWidth() / 2, windowGetHeight() / 2);
+Screen redraw/refresh requests are planned as screenRedraw() / screenRefresh().
+They are not yet gameplay commands: Draw events and retained-frame rendering
+must be integrated before these can have their promised distinct behavior.
+
+spriteExists(string sprite) -> bool
+Returns whether the current game contains Resources/Sprites/<sprite>.ini.
+Use the saved resource name, not a numeric GameMaker index or image filename.
+Names are case-sensitive on Linux. Empty names and path-like names return false.
+Works in Level creation, On Spawn and Game Loop when running through the native
+Level host. Standalone library callers must supply RuntimeResources.SpriteExists.
+This checks existence of the sprite resource file, not whether its image loads
+successfully or its frame settings are valid. It does not load or modify assets.
+Example: if (spriteExists("s1")) { this.Sprite("s1", 2, 1, 6); }
+
+Resource inspection (camelCase, saved resource names)
+These query resource definitions in the current game; they do not count live
+instances. All names are case-sensitive on Linux and cannot contain path parts.
+Existence checks return false for missing/invalid names; missing name getters
+return an empty string. Existence alone does not prove a resource is usable.
+soundExists(string sound) -> bool: whether the saved Sound .ini exists.
+backgroundExists(string background) -> bool: whether the saved Background exists.
+backgroundGetName(string background) -> string: its resource name, or empty.
+backgroundGetWidth(string background) / backgroundGetHeight(string background)
+-> int: intrinsic source-image size in pixels. Return 0 if missing or unreadable.
+These inspect image headers; they ignore scaling, tiling and transparency.
+Example: var imageWidth = backgroundGetWidth("b1");
+fontExists(string font) -> bool: whether the saved Font exists.
+fontGetName(string font) -> string: saved resource name, or empty.
+fontGetFontName(string font) -> string: saved GTK/Pango font description, including
+family, style and size (for example "Sans Bold 16"), or empty when missing.
+fontGetBold(string font) / fontGetItalic(string font) -> bool: read Bold,
+Italic/Oblique style words in that description. Missing fonts return false.
+These inspect saved settings; they do not guarantee that a font is installed.
+Example: var fontDescription = fontGetFontName("hud");
+Character ranges are not configurable yet: fontGetFirst/fontGetLast are pending.
+entityExists(string entity) -> bool: whether the saved Entity definition exists.
+entityGetName(string entity) -> string: saved resource name, or empty.
+entityGetSprite(string entity) -> string: configured default Sprite resource name,
+or empty when missing. This is not an instance's current runtime sprite.
+entityGetSolid(string entity) -> bool: whether default Collision is "Solid".
+A Trigger, None or missing Entity returns false; Physics is a separate setting.
+Example: var defaultSprite = entityGetSprite("player");
+Visibility/depth/persistence/parent/special-mask resource-definition queries are pending (runtime instance entityDepth is implemented):
+the corresponding resource settings/runtime behavior must be implemented first.
+
+Path inspection (camelCase)
+pathExists(string path) -> bool: whether a saved Path resource exists in the game.
+pathGetName(string path) -> string: saved name, or empty when missing.
+Other path queries require a valid path assigned to the current Level; missing,
+malformed or different-Level paths throw. Queries work during Level creation,
+On Spawn and Game Loop. They do not assign a path or move any instance.
+pathGetLength(string path) -> double: travel length in Level pixels, including
+the closing segment for closed paths. Smooth curves use the same configured subdivisions
+per segment and Level-boundary clamping as actual path travel.
+pathGetKind(string path) -> int: 0 straight, 1 smooth.
+pathGetClosed(string path) -> bool: whether the end connects to the start.
+pathGetPrecision(string path) -> int: precision 1–8; curved segments use 2^precision subdivisions (default 4 gives 16). Straight segments need no samples.
+pathGetNumber(string path) -> int: number of saved defining control points.
+pathGetPointX(string path, int n) / pathGetPointY(string path, int n) -> float:
+control-point coordinate, indexed from 0; invalid indices throw.
+pathGetPointSpeed(string path, int n) -> float: the control point speed percentage (default 100). Each travel segment uses its destination point's factor to multiply PathSpeed; 0 stalls travel at that segment.
+pathGetX(string path, double pos) / pathGetY(string path, double pos) -> float:
+coordinate at normalized travel distance 0–1, not a control-point number. Closed
+paths return their start at 1; open paths return their end. Invalid/nonfinite
+positions throw. Smooth paths use the same sampled polyline as movement.
+pathGetSpeed(string path, double pos) -> float: active segment destination speed percentage,
+with the same position validation. Paths are cached in memory for this game run.
+Example: var distance = pathGetLength("patrol");
+Example: var halfwayX = pathGetX("patrol", 0.5);
+
+levelExists(string level) -> bool
+Returns whether Resources/Levels/<level>.ini exists in the current game. This
+checks a saved Level resource, not whether it is currently running or valid.
+levelGetName(string level) -> string
+Returns its saved resource name, or empty for a missing/invalid name. Use the
+read-only level property to ask which Level is currently running.
+Example: if (levelExists("PathTest")) { var name = levelGetName("PathTest"); }
+
+spriteSetAlpha(float alpha) -> void
+Set this instance's sprite opacity: 0 invisible, 0.5 half transparent, 1 opaque.
+Only finite values in 0–1 are accepted; invalid values throw without changing
+opacity. The value persists until changed, including across Sprite assignments.
+It starts at 1 and multiplies the texture's source-image alpha. Does not change
+other instances sharing the resource. Read the value through spriteAlpha.
+This affects rendering only: scripts, timers, path travel, collision masks and
+physics remain active at alpha 0. Changes reach the native renderer in the same
+Game Loop frame; On Spawn changes apply on the first rendered gameplay frame.
+Example: if (this.health < 25) { this.spriteSetAlpha(0.5f); }
+Example: this.spriteSetAlpha(1);
+
+backgroundSetAlpha(string background, float alpha) -> bool
+Set opacity for all layers using the named Background resource. Alpha is finite
+0–1: 0 invisible, 1 opaque. Source-image alpha still applies. Overrides the saved
+Transparency setting while this game runs; does not modify the saved resource.
+Returns false for a missing resource. Can run in Level creation or On Spawn:
+the request is stored and applied when matching layers are drawn, including if
+that resource is loaded later. The requested alpha persists until changed.
+backgroundSetAlpha(float alpha) -> bool
+Set all current/future background layers to this opacity and clear previous
+per-resource alpha overrides. Later named calls can override individual resources.
+Invisible layers still scroll; physics is unaffected. This is separate from
+windowSetColor and affects backgrounds only, not sprites or the whole screen.
+Example: backgroundSetAlpha("b1", 0.5f);
+Example: backgroundSetAlpha(1);
+
+entityDepth -> float (read/write)
+Controls drawing order among live entities. Higher values draw first, behind
+lower values. Default 0; negative values place an entity in front of depth 0.
+Equal depths use original creation order, with later-created instances in front.
+Changing depth takes effect in the current rendered Game Loop frame. It does not
+reorder script execution or physics, change position, or affect collisions.
+Depth does not move entities behind Background layers or above editor controls.
+Only finite values are accepted. Destroyed entities are not drawn.
+Example: this.entityDepth = -100;
+Example: enemy.entityDepth = 100;
+
+Runtime path editing (camelCase)
+Paths are cached per game run. Editing copies/replaces that in-memory definition;
+saved .ini files are untouched. Existing travelers retain their current snapshot;
+call AssignPath again to use an edited path. Point indices are zero-based. Saved
+paths remain restricted to their owning Level. Runtime-created paths belong to
+this run. Names/handles are strings, not GameMaker numeric resource indices.
+pathSetKind(string path, int kind): 0 straight, 1 smooth; other values throw.
+pathSetClosed(string path, bool closed): connect end to start or leave open.
+pathSetPrecision(string path, int precision): 1–8, using 2^precision samples per
+curved segment. Default 4 matches the original 16-sample engine travel.
+pathAdd() -> string: create an empty runtime path and return its unique name.
+pathDelete(string path): remove its runtime definition; saved files are unchanged.
+Already traveling instances continue their snapshot. pathExists then returns false.
+pathDuplicate(string path) -> string: independent copy with a new runtime name.
+pathAssign(string destination, string source): replace destination with a copy of
+source, including curve/closed/precision settings. Both must exist.
+pathAppend(string destination, string source): append source's defining points;
+preserve destination settings. Does not insert a special linking point.
+pathAddPoint(string path, float x, float y, float speed = 100): append a point.
+pathInsertPoint(string path, int n, float x, float y, float speed = 100): insert
+before n; n equal to point count appends.
+pathChangePoint(string path, int n, float x, float y, float speed = 100): replace.
+pathDeletePoint(string path, int n): remove one point.
+pathClearPoints(string path): remove all points, keeping other path settings.
+Point speed factors must be finite and nonnegative; 100 normal, 50 half, 200 twice.
+Travel speed = abs(PathSpeed) * destination-point factor / 100. Smooth samples
+interpolate factors between control points. Reverse travel follows factors on
+its reversed samples. Point speed 0 stalls travel; editing/reassigning the path
+or changing its point speed and reassigning can resume it.
+pathReverse(string path): reverse point order, preserving each point's speed.
+pathMirror(string path): reflect X around the bounds' center.
+pathFlip(string path): reflect Y around the bounds' center.
+pathRotate(string path, float angle): counterclockwise degrees around that center.
+pathScale(string path, float xscale, float yscale): scale about that center;
+negative factors mirror, zero collapses an axis.
+pathShift(string path, float xshift, float yshift): translate in Level pixels.
+Transforms preserve point speeds. All coordinates/factors must be finite. Saved
+paths must stay within their Level bounds; runtime paths require nonnegative
+coordinates. Invalid edits throw and leave the old definition intact. Maximum
+4096 control points. Empty paths are valid editing objects, with length/count 0;
+position queries on empty paths throw. AssignPath requires two distinct points.
+Example: var route = pathAdd();
+pathAddPoint(route, 100, 100, 100);
+pathAddPoint(route, 400, 100, 50);
+this.AssignPath(route, 200);
+Example: pathSetClosed(route, true); this.AssignPath(route, 200);
+The editor still authors default speed 100 and precision 4; extra factors and
+precision are currently script controls. Edited paths are not exported/saved.
+
+Multiplayer room lobby
+Open Game > Multiplayer or the Multiplayer toolbar button. Choose your player
+name, then Create Room, Join Room or Friends. Room names and player names accept
+up to 96 UTF-8 bytes without control characters. Each room supports 2–16 players,
+including its host. Default TCP port 28770 can be changed before creating a room.
+Create Room starts a TCP lobby listener on this computer and lists joined players.
+Copy Invite copies the suggested IPv4 address:port; send that text to a friend
+using your normal messaging app. No invitations or messages are sent automatically.
+Join Room accepts a host address plus port, or a pasted IPv4/hostname:port invite.
+Players need distinct names. Full rooms and invalid/duplicate joins disconnect.
+Connecting has an 8-second timeout and the room handshake a 10-second timeout.
+The host's room name and player list appear after a successful join. Leave Room
+disconnects immediately. Closing the Multiplayer window also leaves/closes its
+room. Closing a host disconnects its guests. Rooms are not automatically restored.
+Friends is a local address book: Add Friend saves a name, host address and port;
+select one and press Join. Remove deletes that saved entry. Friends and your last
+player/room settings are stored in the current game's Multiplayer.ini, separate
+from Game.ini. Saving can report a file error; there is no cloud friend account,
+online presence, friend request or notification service.
+This release is a local-network room lobby only. It does not synchronize gameplay,
+entities, physics, inputs, scores or level changes, and joining does not launch a
+shared game. No gameplay networking commands are introduced by this section.
+Internet room discovery, accounts, relay/NAT traversal, matchmaking, passwords,
+encryption and host migration are not implemented. Do not treat a room name or
+an address invite as a private authenticated room. Use trusted local networks.
+A loopback invite (127.0.0.1) works only on this computer; different computers
+need the host's reachable LAN address. The suggested address is the first non-
+loopback IPv4 interface and may need changing when VPNs/multiple adapters exist.
+A firewall may block incoming TCP connections. No firewall/router changes are made.
+No listener starts until Create Room is pressed. Network reads/writes are async;
+connection attempts do not block the editor. Peer count, input lines, queued
+messages and handshake time are bounded. A malformed/slow peer is disconnected.
+Example: host creates "BattleDroids", copies 192.168.1.20:28770; a friend on the
+same LAN pastes that invite into Join Room and uses a different player name.
+
+Project browser hierarchy
+Resource categories are uppercase, bold headings with a contrasting row background.
+Individual resources use smaller regular text and additional indentation.
+Categories expand/collapse with their arrows. The browser scrolls when needed;
+selection behavior and saved resource names are unchanged. Both themes use this
+hierarchy. No gameplay commands change.
+
+The project browser uses slim, theme-matched scrollbars without arrow steppers.
+Mouse-wheel scrolling and dragging the scrollbar remain available.
+
+The editor starts in Dark mode by default. Edit > Settings still allows switching
+to Light mode during the current session.
+
+Editor buttons use subtle vertical shading, a highlighted top edge and a small
+shadow in both themes. Pressed/selected buttons appear slightly inset; disabled
+buttons remain flat. Scrollbars retain their slim, flat appearance.
+
+The welcome workspace has a subtle geometric lattice behind the project title.
+It is slightly lighter in Dark mode and slightly darker in Light mode. The
+pattern resizes with the workspace and does not overlay resource editors or games.
+
+Project browser category titles and resource names are left-aligned. PROJECT /
+CREATE NEW panel headings remain centered.
+
+After opening a project, the bottom status bar reads "Project open."
+
+File > Open Project opens the project-folder selection dialog.
+
+The Run toolbar button has a raised green play triangle and a green-tinted
+button finish. The icon dims while Run is unavailable during a running preview.
+
+The engine window icon uses Assets/Branding/blastgfx-emblem-v3.png: an original
+crimson, graphite and steel emblem with a cube, energy spark, partial gear,
+drafting set-square and wrench to suggest building games. Earlier versions are retained.
+
+The title bar displays the current BlastGFX emblem beside the live project title.
+The desktop launcher and applications-menu entry use the matching installed icon
+at ~/.local/share/icons/blastgfx.png. Both launch the latest local editor build
+through launch.sh, with StartupWMClass BlastGFX for window grouping.
+
+The welcome-workspace lattice uses slightly stronger line contrast and dots
+so the pattern is visible in both themes without competing with the project title.
+
+Tools > Open Code opens the current project code in VS Code. This action is
+located in the Tools menu rather than the toolbar. Event Add Code buttons keep
+their existing behavior.
+
+Selecting a resource in the project browser highlights its row in blue with
+contrasting text. The highlight remains visible when focus moves to its settings
+or another editor control, in both Light and Dark modes.
+
+All editor scrollbars, including resource settings, use the same slim themed
+track and thumb without arrow buttons. Resource-settings scrolling supports
+mouse wheel, trackpad and dragging the thumb.
+
+Project browser: right-click > Add
+Right-click any resource category or one of its items, then choose Add. The menu
+adds to that category. The keyboard context-menu key / Shift+F10 also works.
+Sprites and Backgrounds open an image picker; Sounds opens an audio picker;
+Scripts opens a C# source picker. Multiple files can be selected. Each file is
+copied into the project's Assets/<category> folder and gets a saved resource
+under Resources/<category>. References are project-relative, so imported assets
+travel with the project. Originals are untouched. A duplicate resource name
+gets _2, _3, etc.; existing files/resources are never overwritten. Failed imports
+remove only their newly copied asset. The last successful import is selected.
+Sprites initially use the whole image as one frame with animation speed 0. Open
+its settings and Detect Frames to configure a sprite sheet. Backgrounds use
+Original size and full opacity. Sounds start at volume 100%, with Loop off.
+Images must be readable and at most 8192 × 8192 pixels. Sprites use PNG, WebP or GIF.
+Audio extensions supported for import: WAV, OGG, MP3, FLAC; importing stores the
+asset and resource, not a guarantee of playback/decoding support. Script files
+must be nonempty UTF-8 .cs source; they are copied into Assets/Scripts and use
+the project's normal C# compilation rules on Run. No source is executed by import.
+Levels, Entities, Fonts, Particle Effects and Paths use their existing creation
+editors from Add. Fonts currently select installed fonts; raw font-file import
+is not implemented. Native editor definitions are not imported as arbitrary files.
+Add is unavailable without an open project or while the preview is running.
+This adds no gameplay commands.
+
+Sprite workbench
+The sprite sheet fills the main canvas; a compact properties panel on the right
+holds the animation preview, source file and frame settings. The Name field is
+in the top bar; Save Changes / Cancel stay at the bottom. Properties scroll
+independently instead of pushing the sprite sheet below a long form.
+Use + / − to zoom, Fit to show the entire sheet, or 100% for actual pixels.
+Ctrl+wheel zooms around the pointer. Middle-button drag pans the canvas. Row and
+column coordinates, selected frame range, Detect Frames and animation playback
+keep their existing behavior. Display zoom/pan do not change saved frame sizes.
+
+Entity collision-mask workbench
+The selected sprite is shown large in the center with its collision mask overlay.
+Properties and event Add Code controls are compact on the right. Choose Alpha,
+Rectangle or Ellipse in Collision mask. Alpha follows pixels with alpha >= 128;
+Rectangle fills the mask bounds; Ellipse fits an ellipse within the bounds.
+Drag a corner handle to resize mask bounds; drag inside the bounds to move them.
+Mask left/top/right/bottom fields allow precise edits in sprite-frame pixels.
+Bounds are local to the selected Sprite's first frame and clamp to that frame.
+A stored right/bottom value of 0 means use the full frame extent. Reset Mask
+restores Alpha and full-frame bounds. Save Changes persists the selected shape
+and bounds in the Entity definition. Unsaved changes affect only the editor.
+The preview's cyan mask and orange physics hull use the same shared native mask
+builder as the game runner. Regular collisions use the resulting bitmap; Box2D
+uses the existing convex approximation (up to 8 vertices), so concave Alpha masks
+can still differ from their physics hull. The orange outline shows that hull.
+A mask does not enable collision by itself: set Collision and Physics separately.
+Zoom, Fit, 100%, Ctrl+wheel and middle-button pan work as in the Sprite workbench.
+These are resource editor controls; no new gameplay commands are introduced.

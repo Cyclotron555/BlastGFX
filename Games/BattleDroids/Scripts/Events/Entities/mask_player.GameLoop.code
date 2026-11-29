@@ -1,0 +1,13 @@
+this.SpeedX = (this.KeyDown(Key.Right) ? 240 : 0) - (this.KeyDown(Key.Left) ? 240 : 0);
+if (this.Grounded && (this.KeyPressed(Key.Up) || this.KeyPressed(Key.Space))) {
+    this.SpeedY = -480;
+}
+if (this.SpeedX < 0) {
+    this.Sprite("s1", 2, 1, this.Grounded ? 6 : 1);
+} else if (this.SpeedX > 0) {
+    this.Sprite("s1", 3, 1, this.Grounded ? 6 : 1);
+} else if (this.SpriteRow == 2) {
+    this.Sprite("s1", 2, 1);
+} else {
+    this.Sprite("s1", 3, 1);
+}

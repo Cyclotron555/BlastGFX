@@ -1,0 +1,13 @@
+// Creation code for the l1 Level.
+using BlastGFX;
+
+namespace Game.Levels;
+
+public class Level_l1 : LevelScript
+{
+    public Level_l1()
+    {
+        // Create player at x = 100, y = 250.
+        CreateEntity("player", 100, 250);
+    }
+}
