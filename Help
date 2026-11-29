@@ -1987,3 +1987,15 @@ can still differ from their physics hull. The orange outline shows that hull.
 A mask does not enable collision by itself: set Collision and Physics separately.
 Zoom, Fit, 100%, Ctrl+wheel and middle-button pan work as in the Sprite workbench.
 These are resource editor controls; no new gameplay commands are introduced.
+
+Editable orange collision polygon
+Entity settings are on the left and the large collision canvas is on the right.
+Drag an orange vertex to change the collision outline. Double-click an orange
+edge to insert a vertex; right-click a vertex to remove it (minimum 3, maximum 8).
+Editing switches Collision mask to Polygon. Points are saved in frame-pixel
+coordinates in the Entity resource and restored on reopening. Save Changes
+commits the mask; Cancel discards edits. Reset Mask returns to Alpha.
+The polygon must remain convex and cannot cross itself; invalid moves are ignored.
+The edited polygon determines the pixel collision mask and the Box2D polygon;
+collinear points may be merged by Box2D without changing its outline. Bounds
+fields apply to Alpha/Rectangle/Ellipse; Polygon uses its own vertices.

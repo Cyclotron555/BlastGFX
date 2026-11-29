@@ -557,6 +557,7 @@ static void create_resource(GtkWidget *button, gpointer data) {
         }
         g_list_free(rows); g_key_file_set_integer(file,"Backgrounds","Count",count);
     }
+    if(g_str_equal(a->resource_type,"Entity")){const char *vertices=g_object_get_data(G_OBJECT(a->resource_grid),"mask-vertices");if(vertices)g_key_file_set_value(file,"Settings","Mask vertices",vertices);}
     gsize length; gchar *contents=g_key_file_to_data(file,&length,NULL);
     GFile *target=g_file_new_for_path(path); GError *error=NULL;
     gboolean renaming=a->edit_path && g_strcmp0(a->edit_path,path)!=0;
@@ -1278,6 +1279,7 @@ static void new_resource(GtkWidget *item, gpointer data) {
         setting_row(GTK_GRID(grid),4,"Game Loop",event_code_button(a,"Step","GameLoop"));
         setting_row(GTK_GRID(grid),5,"Timer",event_code_button(a,"Timer","Timer"));
         setting_row(GTK_GRID(grid),6,"Collision mask",choice("Alpha","Rectangle","Ellipse"));
+        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(gtk_grid_get_child_at(GTK_GRID(grid),1,6)),"Polygon");
         setting_row(GTK_GRID(grid),7,"Path facing",choice("Keep","Rotate","Walking rows"));
         setting_row(GTK_GRID(grid),8,"Down row",number(1,4096,1,1));
         setting_row(GTK_GRID(grid),9,"Left row",number(1,4096,1,2));
@@ -1414,6 +1416,7 @@ static void select_project_item(GtkTreeSelection *selection, gpointer data) {
             else if (GTK_IS_FONT_CHOOSER(control)) gtk_font_chooser_set_font(GTK_FONT_CHOOSER(control),value);
             g_free(value);
         }
+        if(group_index==1){gchar *vertices=g_key_file_get_value(file,"Settings","Mask vertices",NULL);g_object_set_data_full(G_OBJECT(a->resource_grid),"mask-vertices",vertices,g_free);}
         SpriteEditor *sprite=g_object_get_data(G_OBJECT(a->settings),"sprite-editor");
         if (sprite) {
             if (!g_key_file_has_key(file,"Settings","Row (starts at 1)",NULL) &&

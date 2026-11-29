@@ -3,6 +3,7 @@
 #include <box2d/box2d.h>
 #include "collision_mask.h"
 static b2Polygon mask_physics_polygon(const CollisionMask *m) {
+    if(m->vertex_count>=3){b2Vec2 v[8];for(int i=0;i<m->vertex_count;i++)v[i]=(b2Vec2){m->vertices[2*i]/100,m->vertices[2*i+1]/100};b2Hull h=b2ComputeHull(v,m->vertex_count);if(h.count>=3)return b2MakePolygon(&h,0);}
     b2Vec2 points[8]={0}; float best[8]; for(int k=0;k<8;k++) best[k]=-1e30f;
     const float dx[8]={1,1,0,-1,-1,-1,0,1},dy[8]={0,1,1,1,0,-1,-1,-1};
     for(int y=0;y<m->height;y++) for(int x=0;x<m->width;x++) if(m->bits[y*m->width+x]) {
