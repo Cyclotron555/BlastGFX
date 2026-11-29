@@ -786,10 +786,10 @@ in the air because the sheet contains no dedicated jump animation. No new moveme
 commands are introduced; Sprite, SpeedX and SpeedY handle the controls.
 
 Random integers
-RandomRange(int min, int max) returns an int chosen randomly between min and max,
+IRandomRange(int min, int max) returns an int chosen randomly between min and max,
 including both limits. Available in Entity events and Level creation code.
-Example: var number = RandomRange(0, 10); // any whole number from 0 through 10
-Example: var spawnX = RandomRange(0, 900); CreateEntity("strawberry", spawnX, 20);
+Example: var number = IRandomRange(0, 10); // any whole number from 0 through 10
+Example: var spawnX = IRandomRange(0, 900); CreateEntity("strawberry", spawnX, 20);
 Equal limits return that value. Negative limits are supported. min > max raises
 an error. Limits must be integers; decimal random values are not supported by
 this command. Each call draws a new value; repeats are possible. Random values
@@ -848,8 +848,8 @@ Game Loop frame. No runtime spawning/destruction or cross-Level references are
 introduced by this feature. Null must be checked before dereferencing a missing
 instance. C# does not require this; it is our explicit targeting style.
 
-RandomRange(min, max) replaces the former Random command name. Both integer
-limits are included. Example: var number = this.RandomRange(5, 20);
+IRandomRange(min, max) is the integer random command. Both integer
+limits are included. Example: var number = this.IRandomRange(5, 20);
 
 randomChoiceInt
 randomChoiceInt(params int[] numbers) -> int.
@@ -859,7 +859,7 @@ Example: var number = this.randomChoiceInt(5, 20, 80, 100);
 An int array can also be supplied. Each position is equally likely: repeated
 values increase that value's chance. One input returns itself; repeats across
 calls are allowed. Empty or null inputs raise an error. Decimal inputs are not
-accepted. This chooses an existing value; RandomRange chooses within an inclusive
+accepted. This chooses an existing value; IRandomRange chooses within an inclusive
 integer interval. Renamed from RandomChoice; use the exact lowercase spelling
 randomChoiceInt. No seed or reproducible random sequence is exposed.
 
@@ -2055,9 +2055,9 @@ only adjustment, assign physicsScale afterward. A later spriteScale assignment
 resynchronizes both sizes.
 Example: this.physicsScale = 0.8f;
 For matching random strawberry sizes, write in On Spawn:
-this.spriteScale = RandomRange(50, 150) / 100f;
-RandomRange includes both limits; each instance chooses 50%–150% once. The f
-keeps division fractional. Putting this in Game Loop chooses a new size every
+this.spriteScale = RandomRange(0.5, 1.5);
+RandomRange includes the lower limit and excludes the upper; each instance
+chooses a decimal from 50% to just below 150% once. Putting this in Game Loop chooses a new size every
 update instead. The collision mask and physics shape match automatically.
 Physics resampling always uses the original mask, avoiding accumulated resizing
 errors. Physics bodies keep position and velocity; mass changes with size at
@@ -2078,7 +2078,7 @@ Positive size is an absolute multiplier: 1 = normal, 1.1 = 110%, 1.2 = 120%,
 Negative size means a reduction from original size: -0.2 = 20% smaller (80%),
 -0.5 = 50% smaller (half). The actual multiplier is 1 + size for negative input.
 Example in Entity On Spawn: this.Scale(-0.5);
-Random size example: this.Scale(RandomRange(50, 150) / 100.0);
+Random size example: this.Scale(RandomRange(0.5, 1.5));
 Decimal literals work without an f suffix. Positive input must be at least 0.05 and fit a finite float;
 negative input must be at least -0.95 and less than 0 (up to 95% smaller).
 Zero, non-finite values and values outside these ranges throw before changing
@@ -2094,3 +2094,31 @@ rendering and physics still have finite resource limits. In particular, scaled
 pixel collision masks retain the 8192-per-axis / 16,777,216-total-pixel limit,
 so excessive physics growth stops the preview with a clear error. Negative
 reduction values stop at -0.95, leaving 5% size; zero-size bodies are not allowed.
+
+Decimal random numbers — RandomRange
+RandomRange(double min, double max) -> float
+RandomRange(float min, float max) -> float
+Available in Entity and Level code. Decimal limits choose a random float decimal
+number, with minimum included and maximum excluded. Equal limits return that
+value. Both limits must be finite and min <= max; otherwise an exception is
+thrown. For an inclusive whole-number result use IRandomRange(min, max). RandomRange
+returns a decimal even when given whole-number arguments.
+Example in Entity On Spawn:
+var size = RandomRange(0.1, 1.0);
+this.Scale(size);
+This chooses 10% through just under 100% normal size once, synchronizing physics.
+For a float variable use: float speed = RandomRange(10f, 20f);
+Both overloads return float. Ordinary decimal literals work without the f suffix;
+limits are converted to float precision and must fit its finite range. Very close
+limits that round to the same float return that float. Negative
+limits work too: var offset = RandomRange(-0.1, 1.0);
+Do not pass a range crossing zero straight into Scale: values below the 0.05
+minimum positive scale are invalid, and negative values have reduction semantics.
+
+Integer random numbers — IRandomRange
+IRandomRange(int min, int max) -> int
+Returns a random whole number with both limits included. Equal limits return
+that number; min > max throws. Available in Entity and Level events.
+Example: int lives = IRandomRange(1, 5);
+This explicitly replaces the old integer RandomRange spelling. Existing code
+that needs integer results must use IRandomRange. RandomRange is for decimals.

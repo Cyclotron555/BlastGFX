@@ -3,7 +3,7 @@ const api = require('./api.json');
 function splitParameters(text) {let depth=0,start=0,result=[];for(let i=0;i<text.length;i++){if('<(['.includes(text[i]))depth++;else if('>)]'.includes(text[i]))depth--;else if(text[i]===','&&depth===0){result.push(text.slice(start,i).trim());start=i+1;}}if(text.slice(start).trim())result.push(text.slice(start).trim());return result;}
 const selector = {language:'blastgfx', scheme:'file'};
 const isLevel = doc => /[\\/]Events[\\/]Levels[\\/]/i.test(doc.uri.fsPath);
-function available(doc) { return api.commands.filter(c => isLevel(doc) ? c.scope==='math' || ['CreateEntity','entityCount','InstanceTotal','RandomRange','randomChoiceInt'].includes(c.name) : c.name !== 'CreateEntity'); }
+function available(doc) { return api.commands.filter(c => isLevel(doc) ? c.scope==='math' || ['CreateEntity','entityCount','InstanceTotal','RandomRange','IRandomRange','randomChoiceInt'].includes(c.name) : c.name !== 'CreateEntity'); }
 function activate(context) {
  context.subscriptions.push(vscode.languages.registerCompletionItemProvider(selector, {
   provideCompletionItems(doc,pos) {

@@ -5,7 +5,14 @@ public abstract class LevelScript : MathCommands
 {
     public int randomChoiceInt(params int[] numbers) => RandomNumbers.Choice(numbers);
     /// <summary>Random integer with both limits included.</summary>
-    public int RandomRange(int min, int max) => RandomNumbers.Between(min, max);
+    public float RandomRange(double min, double max)
+    {
+        if (!double.IsFinite(min) || !double.IsFinite(max) || min > max || min < -float.MaxValue || max > float.MaxValue)
+            throw new ArgumentOutOfRangeException(nameof(max), "Use ordered finite limits within the float range.");
+        return RandomNumbers.Between((float)min, (float)max);
+    }
+    public float RandomRange(float min, float max) => RandomNumbers.Between(min, max);
+    public int IRandomRange(int min, int max) => RandomNumbers.Between(min, max);
     private readonly List<EntityCreation> creations = new();
     public int entityCount(string entity) => InstanceTotal(entity);
     public int InstanceTotal(string entity)

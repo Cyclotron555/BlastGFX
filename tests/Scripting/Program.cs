@@ -172,12 +172,22 @@ static class Checks
         bool emptyChoice=false;try{choices.randomChoiceInt(Array.Empty<int>());}catch(ArgumentException){emptyChoice=true;}Check(emptyChoice,"randomChoiceInt rejects empty array");
         bool nullChoice=false;try{choices.randomChoiceInt(null!);}catch(ArgumentNullException){nullChoice=true;}Check(nullChoice,"randomChoiceInt rejects null array");
         var randomProbe=new Probe();
-        var fixedValue=randomProbe.RandomRange(7,7);Check(fixedValue==7,"Random result assigned with var and equal limits");
+        int integerRandom=randomProbe.IRandomRange(1,10);Check(integerRandom>=1&&integerRandom<=10,"IRandomRange integer assignment");
+        var decimalFromIntegers=randomProbe.RandomRange(1,10);Check(decimalFromIntegers is float,"RandomRange with integer arguments still returns floating point");
+        float decimalRandom = randomProbe.RandomRange(.1, 1.0);
+        float floatRandom = randomProbe.RandomRange(.1f, 1f);
+        Check(decimalRandom>=.1f&&decimalRandom<1&&floatRandom>=.1f&&floatRandom<1,"decimal random overloads");
+        Check(randomProbe.RandomRange(.25,.25)==.25&&randomProbe.RandomRange(.25f,.25f)==.25f,"equal decimal limits");
+        for(int i=0;i<512;i++){double v=randomProbe.RandomRange(-float.MaxValue,float.MaxValue);Check(double.IsFinite(v),"wide random range stays finite");v=randomProbe.RandomRange(-.1,1.0);Check(v>=-.1f&&v<1,"signed decimal range");}
+        Check(randomProbe.RandomRange(1.0,Math.BitIncrement(1.0))==1.0,"adjacent double bounds");
+        foreach(var limits in new[]{(double.NaN,1.0),(0.0,double.PositiveInfinity),(2.0,1.0)}){bool badRandom=false;try{randomProbe.RandomRange(limits.Item1,limits.Item2);}catch(ArgumentOutOfRangeException){badRandom=true;}Check(badRandom,"invalid decimal random bounds");}
+        double levelRandom=new MathLevelProbe().RandomRange(.1,1.0);Check(levelRandom>=.1&&levelRandom<1,"Level decimal random");
+        var fixedValue=randomProbe.IRandomRange(7,7);Check(fixedValue==7,"Random result assigned with var and equal limits");
         bool sawZero=false,sawOne=false;
-        for(int i=0;i<512;i++){var value=randomProbe.RandomRange(0,1);Check(value>=0&&value<=1,"Random inclusive range");sawZero|=value==0;sawOne|=value==1;}
+        for(int i=0;i<512;i++){var value=randomProbe.IRandomRange(0,1);Check(value>=0&&value<=1,"Random inclusive range");sawZero|=value==0;sawOne|=value==1;}
         Check(sawZero&&sawOne,"Random includes both endpoints");
-        for(int i=0;i<128;i++){var value=randomProbe.RandomRange(-10,10);Check(value>=-10&&value<=10,"Random signed range");randomProbe.RandomRange(int.MinValue,int.MaxValue);}
-        bool invalidRandom=false;try{randomProbe.RandomRange(5,2);}catch(ArgumentOutOfRangeException){invalidRandom=true;}Check(invalidRandom,"Random rejects reversed limits");
+        for(int i=0;i<128;i++){var value=randomProbe.IRandomRange(-10,10);Check(value>=-10&&value<=10,"Random signed range");randomProbe.IRandomRange(int.MinValue,int.MaxValue);}
+        bool invalidRandom=false;try{randomProbe.IRandomRange(5,2);}catch(ArgumentOutOfRangeException){invalidRandom=true;}Check(invalidRandom,"Random rejects reversed limits");
         var physicsRuntime=new ScriptRuntime();var physicsProbe=new Probe();physicsRuntime.Add(physicsProbe,0,0);
         physicsRuntime.SynchronizePhysics(physicsProbe,30,140,true);physicsProbe.SpeedX=240;
         Check(physicsProbe.Grounded&&physicsProbe.SpeedY==140,"horizontal control preserves physics fall velocity");

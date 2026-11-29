@@ -152,8 +152,8 @@
     },
     {
       "name": "RandomRange",
-      "parameters": "int min, int max",
-      "help": "Returns a random integer including both limits. Example: var number = RandomRange(0, 10);"
+      "parameters": "double min, double max",
+      "help": "Return a random float (decimal number). Accepts ordinary decimal literals; limits are converted to float precision. Minimum included, maximum excluded, equal float limits return that value. Use IRandomRange for integers."
     },
     {
       "name": "Sprite",
@@ -1618,6 +1618,11 @@
       "name": "Scale",
       "parameters": "double size",
       "help": "Resize sprite and physics. 1 = normal, 2 = double, -0.2 = 20% smaller. Positive multiplier at least 0.05 or reduction -0.95 to 0 exclusive. No fixed growth cap; native mask memory limits apply."
+    },
+    {
+      "name": "IRandomRange",
+      "parameters": "int min, int max",
+      "help": "Return a random integer, including both limits. Example: int lives = IRandomRange(1, 5). Available in Entity and Level code."
     }
   ],
   "properties": {
