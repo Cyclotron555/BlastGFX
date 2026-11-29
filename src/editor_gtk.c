@@ -1002,13 +1002,15 @@ static void sprite_editor_ui(GtkWidget *box,GtkWidget *grid,GtkWidget *scroll) {
 /* Handle wheel input before nested controls consume it. */
 static gboolean workspace_scroll(GtkEventControllerScroll *controller, double dx, double dy, gpointer data) {
     (void)controller; (void)dx; GtkWidget *widget=GTK_WIDGET(data);
+    GtkWidget *target=g_object_get_data(G_OBJECT(widget),"wheel-target");
+    if(target)widget=target;
     GdkModifierType modifiers=0; gtk_get_current_event_state(&modifiers);
     if ((modifiers & (GDK_CONTROL_MASK|GDK_SHIFT_MASK)) || fabs(dy)<0.001) return FALSE;
     GtkAdjustment *adjustment=gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(widget));
     double low=gtk_adjustment_get_lower(adjustment);
     double max=MAX(low,gtk_adjustment_get_upper(adjustment)-gtk_adjustment_get_page_size(adjustment));
     if (max<=low) return FALSE;
-    double value=gtk_adjustment_get_value(adjustment)+dy*480.0;
+    double value=gtk_adjustment_get_value(adjustment)+dy*(target?48.0:480.0);
     gtk_adjustment_set_value(adjustment,CLAMP(value,low,max));
     return TRUE;
 }

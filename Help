@@ -2003,3 +2003,6 @@ fields apply to Alpha/Rectangle/Ellipse; Polygon uses its own vertices.
 Edit Entity scrolling: use the mouse wheel over the settings or collision canvas
 to scroll the settings panel. Wheel input over a setting scrolls the panel rather
 than changing its value. Ctrl+wheel over the canvas zooms the sprite.
+
+Entity wheel routing: the outer workspace capture handler forwards scrolling to
+the Entity settings pane before nested controls consume the wheel event.
