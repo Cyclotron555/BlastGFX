@@ -1623,6 +1623,11 @@
       "name": "IRandomRange",
       "parameters": "int min, int max",
       "help": "Return a random integer, including both limits. Example: int lives = IRandomRange(1, 5). Available in Entity and Level code."
+    },
+    {
+      "name": "AnimationSpeed",
+      "parameters": "double multiplier",
+      "help": "Set instance animation playback multiplier: 0 pause, 0.5 half, 1 normal, 2 double. Preserves current animation position; movement and physics are unchanged."
     }
   ],
   "properties": {
@@ -1661,7 +1666,8 @@
     "spriteAlpha": "Current entity sprite opacity, 0\u20131 (read-only; use spriteSetAlpha).",
     "entityDepth": "Draw order: larger behind, smaller in front. Default 0; equal values keep creation order. Does not affect physics.",
     "spriteScale": "Uniform instance size, minimum 0.05. Default 1. Automatically resizes sprite, collision mask and physics shape. No fixed growth cap; native mask memory limits apply.",
-    "physicsScale": "Collision-mask and physics shape size. Automatically follows each spriteScale assignment; may be explicitly overridden afterward."
+    "physicsScale": "Collision-mask and physics shape size. Automatically follows each spriteScale assignment; may be explicitly overridden afterward.",
+    "animationSpeed": "Current animation playback multiplier (read-only, default 1). Change with AnimationSpeed(multiplier)."
   },
   "keys": [
     "Unknown",

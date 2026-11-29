@@ -1,6 +1,13 @@
 namespace BlastGFX;
 public abstract partial class EntityScript
 {
+    public double animationSpeed { get; private set; } = 1;
+    public void AnimationSpeed(double multiplier)
+    {
+        if (!double.IsFinite(multiplier) || multiplier < 0 || multiplier > float.MaxValue)
+            throw new ArgumentOutOfRangeException(nameof(multiplier), "Use a finite nonnegative animation multiplier that fits a float.");
+        animationSpeed = multiplier;
+    }
     private float scale = 1;
     public float spriteScale {
         get => scale;

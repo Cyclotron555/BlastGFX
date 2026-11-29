@@ -2138,3 +2138,23 @@ Each starts with its own size and gentle horizontal motion. Bounciness is 0.85;
 gravity makes it fall, and physics rebounds it from the floor and solid objects.
 Mouse draggable is enabled: grab and release a ball to try it. No new gameplay
 command was added; Bounciness is saved as Entity resource configuration.
+
+Instance animation speed — AnimationSpeed
+AnimationSpeed(double multiplier) -> void
+animationSpeed -> double (read-only, default 1)
+Controls this instance's sprite animation independently of movement and physics.
+0 pauses on the current frame; 0.5 plays at half speed; 1 uses the Sprite resource's
+normal frames/second; 2 plays twice as fast. Decimal literals need no f suffix.
+Example in On Spawn: this.AnimationSpeed(0.5);
+Example in Game Loop: if KeyPressed(Key.P) : this.AnimationSpeed(0);
+Example resume: if KeyPressed(Key.R) : this.AnimationSpeed(1);
+At a resource speed of 8 fps, multiplier 0.5 gives 4 fps and 2 gives 16 fps.
+Calling this does not reset playback position. Resume continues from the paused
+position; repeated calls do not continually restart the animation. Sprite or
+frame-selection changes retain their existing restart behavior. The chosen
+multiplier persists on the instance and applies to its next assigned sprite too.
+A Sprite with animation speed 0 or a single frame remains visually still.
+Non-looping animations still stop on their final frame. Values must be finite,
+nonnegative and fit a float; invalid values throw without changing the old rate.
+Negative playback/reverse is not supported. Changing an animation rate does not
+change Sprite resource settings, other instances, collision shapes or game speed.

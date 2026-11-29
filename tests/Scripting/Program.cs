@@ -8,6 +8,11 @@ static class Checks
     public static void Main()
     {
         var scaleProbe = new LifetimeProbe();
+        Check(scaleProbe.animationSpeed==1,"animation normal by default");
+        scaleProbe.SetVelocity(120,0);scaleProbe.AnimationSpeed(.5);Check(scaleProbe.animationSpeed==.5&&scaleProbe.SpeedX==120,"animation speed independent of movement");
+        scaleProbe.AnimationSpeed(0);Check(scaleProbe.animationSpeed==0,"animation pause");scaleProbe.AnimationSpeed(2);Check(scaleProbe.animationSpeed==2,"animation fast playback");
+        foreach(var badRate in new[]{-1.0,double.NaN,double.PositiveInfinity,double.MaxValue}){bool invalidRate=false;try{scaleProbe.AnimationSpeed(badRate);}catch(ArgumentOutOfRangeException){invalidRate=true;}Check(invalidRate&&scaleProbe.animationSpeed==2,"invalid animation rate leaves state unchanged");}
+
         Check(scaleProbe.spriteScale==1 && scaleProbe.physicsScale==1,"default instance scales");
         scaleProbe.spriteSetScale(1.5f); Check(scaleProbe.spriteScale==1.5f && scaleProbe.physicsScale==1.5f,"sprite scale automatically updates physics");
         scaleProbe.physicsScale=.5f; Check(scaleProbe.spriteScale==1.5f && scaleProbe.physicsScale==.5f,"explicit physics override remains available");

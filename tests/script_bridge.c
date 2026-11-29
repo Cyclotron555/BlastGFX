@@ -12,7 +12,7 @@ int main(int argc,char **argv) {
     g_assert_no_error(error); g_assert_true(has_script); g_assert_cmpuint(spawns->len,==,1);
     Spawn *player=g_ptr_array_index(spawns,0); g_assert_true(player->scripted);
     near(player->x,100); near(player->y,250);
-    g_assert_true(script_frame(spawns,.1,FALSE," D:79:1",&error)); near(player->x,120);g_assert_true(player->has_sprite_alpha);near(player->sprite_alpha,1);near(player->sprite_scale,1);near(player->physics_scale,1);
+    g_assert_true(script_frame(spawns,.1,FALSE," D:79:1",&error)); near(player->x,120);g_assert_true(player->has_sprite_alpha);near(player->sprite_alpha,1);near(player->sprite_scale,1);near(player->physics_scale,1);g_assert_true(player->has_animation_speed);near(player->animation_speed,1);
     g_assert_true(script_frame(spawns,.1,FALSE,"",&error)); near(player->x,140);
     g_assert_true(script_frame(spawns,.1,FALSE," U:79:1.4 D:81:1.4",&error)); near(player->x,140); near(player->y,270);
     g_assert_true(script_frame(spawns,.1,TRUE,"",&error)); near(player->y,270);
@@ -65,6 +65,11 @@ int main(int argc,char **argv) {
     b2BodyDef floor_def=b2DefaultBodyDef();floor_def.position=(b2Vec2){0,2};b2BodyId bounce_floor=b2CreateBody(scaled_world,&floor_def);b2Polygon floor_poly=b2MakeBox(3,.1f);b2CreatePolygonShape(bounce_floor,&sd,&floor_poly);
     gboolean fell=FALSE,bounced=FALSE;for(int frame=0;frame<240;frame++){b2World_Step(scaled_world,1.0f/60,4);float vy=b2Body_GetLinearVelocity(scaled.body).y;if(vy>1)fell=TRUE;if(fell&&vy<-.5f){bounced=TRUE;break;}}g_assert_true(bounced);
     player_masks_free(&scaled.sprite);b2DestroyWorld(scaled_world);g_object_unref(scale_pixels);
+    Spawn animated={0};animated.sprite.first=1;animated.sprite.last=6;animated.sprite.fps=10;animated.sprite.loop=TRUE;animated.has_animation_speed=TRUE;animated.animation_speed=.5;
+    spawn_animation_tick(&animated,.2);near(animated.animation,.1);animated.animation_speed=0;spawn_animation_tick(&animated,.2);near(animated.animation,.1);
+    animated.animation_speed=2;spawn_animation_tick(&animated,.1);near(animated.animation,.3);animated.animation_speed=1;spawn_animation_tick(&animated,.4);near(animated.animation,.1);
+    animated.sprite.loop=FALSE;animated.animation_speed=2;spawn_animation_tick(&animated,1);near(animated.animation,.6);spawn_animation_tick(&animated,1);near(animated.animation,.6);
+    animated.sprite.loop=TRUE;animated.animation_speed=FLT_MAX;spawn_animation_tick(&animated,.1);g_assert_true(isfinite(animated.animation));g_assert_cmpfloat(animated.animation,<,.6);
     puts("PASS: native/C# startup, live movement, key release, focus reset and shutdown");
     return 0;
 }

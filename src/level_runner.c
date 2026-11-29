@@ -16,7 +16,7 @@
 
 typedef struct { SDL_Texture *texture; float width,height; char *mode,*name; } Layer;
 typedef struct { CollisionMask mask,original_mask; float applied_scale; int draggable; int collision,physics,facing,down_row,left_row,right_row,up_row,gap_y,sheet_y,sheet_h; float bounciness;gboolean circle;float facing_offset; SDL_Texture *texture; int frame_w,frame_h,start_x,start_y,gap,row,first,last; double fps; gboolean loop; } Player;
-typedef struct { char *name; float x,y; gboolean scripted,destroyed; gchar *entity_request,*sprite_request,*active_sprite,*background_request,*active_background; double animation; GKeyFile *facing_settings; gchar *facing_path; float sprite_scale,physics_scale;float entity_depth,sprite_alpha;gboolean has_sprite_alpha;float heading,facing_heading; gboolean path_facing,has_facing; int selected_row,selected_first,selected_last,active_row,active_first,active_last; int facing_override; float old_x,old_y; b2BodyId body; Player sprite; } Spawn;
+typedef struct { char *name; float x,y; gboolean scripted,destroyed; gchar *entity_request,*sprite_request,*active_sprite,*background_request,*active_background; double animation,animation_speed;gboolean has_animation_speed; GKeyFile *facing_settings; gchar *facing_path; float sprite_scale,physics_scale;float entity_depth,sprite_alpha;gboolean has_sprite_alpha;float heading,facing_heading; gboolean path_facing,has_facing; int selected_row,selected_first,selected_last,active_row,active_first,active_last; int facing_override; float old_x,old_y; b2BodyId body; Player sprite; } Spawn;
 typedef struct {Spawn *spawn;guint index;} DrawEntry;
 static int draw_entry_compare(const void *a,const void *b){const DrawEntry *x=a,*y=b;if(x->spawn->entity_depth>y->spawn->entity_depth)return -1;if(x->spawn->entity_depth<y->spawn->entity_depth)return 1;return (x->index>y->index)-(x->index<y->index);}
 static b2ShapeId player_shape_create(b2BodyId body,const Player *p){
@@ -26,6 +26,13 @@ static b2ShapeId player_shape_create(b2BodyId body,const Player *p){
  b2Polygon polygon=mask_physics_polygon(m);return b2CreatePolygonShape(body,&sd,&polygon);
 }
 static void player_masks_free(Player *p){collision_mask_free(&p->mask);collision_mask_free(&p->original_mask);}
+static void spawn_animation_tick(Spawn *s,double seconds){
+ double rate=s->has_animation_speed?s->animation_speed:1;Player *p=&s->sprite;
+ if(seconds<=0||!isfinite(seconds)||rate==0||!isfinite(p->fps)||p->fps<=0||p->last<p->first)return;
+ double period=(p->last-p->first+1)/p->fps;if(!isfinite(period)||period<=0)return;
+ double elapsed=s->animation+seconds*rate;
+ s->animation=p->loop?fmod(elapsed,period):MIN(elapsed,period);
+}
 static void spawn_free(gpointer data) { Spawn *s=data; g_free(s->facing_path);if(s->facing_settings)g_key_file_unref(s->facing_settings); if(s->sprite.texture) SDL_DestroyTexture(s->sprite.texture); player_masks_free(&s->sprite); g_free(s->entity_request);g_free(s->sprite_request);g_free(s->active_sprite);g_free(s->background_request);g_free(s->active_background); g_free(s->name); g_free(s); }
 /* A persistent C# host owns Entity instances; the native loop supplies input. */
 static GPtrArray *collision_query_spawns;
@@ -113,7 +120,7 @@ static gboolean script_frame(GPtrArray *spawns,double dt,gboolean reset,const ch
         if (ok) { char *start=end+1; y=g_ascii_strtod(start,&end); ok=end!=start && (*end==0 || *end=='\t') && isfinite(x) && isfinite(y) && fabs(x)<1e10 && fabs(y)<1e10; }
         gchar *sprite_request=NULL,*background_request=NULL;
         if(ok && *end=='\t') {
-            gchar **names=g_strsplit(end+1,"\t",13);gsize length=0;
+            gchar **names=g_strsplit(end+1,"\t",14);gsize length=0;
             guchar *decoded=g_base64_decode(names[0],&length);sprite_request=g_strndup((char*)decoded,length);g_free(decoded);
             if(!g_utf8_validate(sprite_request,-1,NULL) || strlen(sprite_request)!=length) ok=FALSE;
             if(names[1]) {decoded=g_base64_decode(names[1],&length);background_request=g_strndup((char*)decoded,length);g_free(decoded);if(!g_utf8_validate(background_request,-1,NULL) || strlen(background_request)!=length)ok=FALSE;}
@@ -130,6 +137,7 @@ static gboolean script_frame(GPtrArray *spawns,double dt,gboolean reset,const ch
             if(g_strv_length(names)>=11){char *end_depth;double depth=g_ascii_strtod(names[10],&end_depth);if(end_depth==names[10]||*end_depth||!isfinite(depth)||fabs(depth)>FLT_MAX)ok=FALSE;else{Spawn *state=g_ptr_array_index(spawns,i);state->entity_depth=(float)depth;}}
             if(g_strv_length(names)>=12){char *end_scale;double scale=g_ascii_strtod(names[11],&end_scale);if(end_scale==names[11]||*end_scale||!isfinite(scale)||scale<.05||scale>FLT_MAX)ok=FALSE;else{Spawn *state=g_ptr_array_index(spawns,i);state->sprite_scale=(float)scale;}}
             if(g_strv_length(names)>=13){char *end_scale;double scale=g_ascii_strtod(names[12],&end_scale);if(end_scale==names[12]||*end_scale||!isfinite(scale)||scale<.05||scale>FLT_MAX)ok=FALSE;else{Spawn *state=g_ptr_array_index(spawns,i);state->physics_scale=(float)scale;}}
+            if(g_strv_length(names)>=14){char *end_speed;double speed=g_ascii_strtod(names[13],&end_speed);if(end_speed==names[13]||*end_speed||!isfinite(speed)||speed<0||speed>FLT_MAX)ok=FALSE;else{Spawn *state=g_ptr_array_index(spawns,i);state->animation_speed=speed;state->has_animation_speed=TRUE;}}
             g_strfreev(names);
         }
         g_free(line);
@@ -524,7 +532,7 @@ int main(int argc,char **argv) {
         physics_accumulator+=dt;
         while(physics_accumulator>=1.0/60) { b2World_Step(physics_world,1.0f/60,4);physics_accumulator-=1.0/60; }
         for(guint i=0;i<spawns->len;i++) { Spawn *s=g_ptr_array_index(spawns,i);if(B2_IS_NON_NULL(s->body)) {b2Vec2 p=b2Body_GetPosition(s->body);s->x=p.x*100;s->y=p.y*100;} }
-        for(guint i=0;i<spawns->len;i++) {Spawn *s=g_ptr_array_index(spawns,i);if(s->destroyed)continue;apply_background_change(renderer,project,s,&layers,&loaded);if(s->path_facing){s->facing_heading=s->heading;s->has_facing=TRUE;}s->animation+=dt;}
+        for(guint i=0;i<spawns->len;i++) {Spawn *s=g_ptr_array_index(spawns,i);if(s->destroyed)continue;apply_background_change(renderer,project,s,&layers,&loaded);if(s->path_facing){s->facing_heading=s->heading;s->has_facing=TRUE;}spawn_animation_tick(s,dt);}
         player_x=controlled ? controlled->x-initial_player_x : 0;
         animation+=dt;
         SDL_SetRenderLogicalPresentation(renderer,width,height,(settings.scaling==1 ? SDL_LOGICAL_PRESENTATION_STRETCH : settings.scaling==2 ? SDL_LOGICAL_PRESENTATION_INTEGER_SCALE : SDL_LOGICAL_PRESENTATION_LETTERBOX));
