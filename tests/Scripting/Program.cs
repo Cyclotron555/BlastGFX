@@ -9,13 +9,15 @@ static class Checks
     {
         var scaleProbe = new LifetimeProbe();
         Check(scaleProbe.spriteScale==1 && scaleProbe.physicsScale==1,"default instance scales");
-        scaleProbe.spriteSetScale(1.5f); Check(scaleProbe.spriteScale==1.5f && scaleProbe.physicsScale==1,"visual scale is independent");
-        scaleProbe.physicsScale=.5f; Check(scaleProbe.spriteScale==1.5f && scaleProbe.physicsScale==.5f,"physics scale is independent");
+        scaleProbe.spriteSetScale(1.5f); Check(scaleProbe.spriteScale==1.5f && scaleProbe.physicsScale==1.5f,"sprite scale automatically updates physics");
+        scaleProbe.physicsScale=.5f; Check(scaleProbe.spriteScale==1.5f && scaleProbe.physicsScale==.5f,"explicit physics override remains available");
+        scaleProbe.spriteScale=.75f;Check(scaleProbe.spriteScale==.75f&&scaleProbe.physicsScale==.75f,"sprite assignment resynchronizes physics after override");
         foreach(var bad in new[]{float.NaN,float.PositiveInfinity,0,-1,.01f,9}) {
             bool visualRejected=false,physicsRejected=false;
             try{scaleProbe.spriteScale=bad;}catch(ArgumentOutOfRangeException){visualRejected=true;}
             try{scaleProbe.physicsScale=bad;}catch(ArgumentOutOfRangeException){physicsRejected=true;}
             Check(visualRejected&&physicsRejected,"invalid scales rejected");
+            Check(scaleProbe.spriteScale==.75f&&scaleProbe.physicsScale==.75f,"invalid assignments do not partially update scales");
         }
 
         RuntimeResources.SpriteExists=name=>name=="s1";var resourceProbe=new Probe();Check(resourceProbe.spriteExists("s1")&&!resourceProbe.spriteExists("missing")&&!resourceProbe.spriteExists("../s1")&&!resourceProbe.spriteExists(""),"sprite resource lookup excludes invalid paths");RuntimeResources.SpriteExists=null;

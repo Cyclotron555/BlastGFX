@@ -4,7 +4,7 @@ public abstract partial class EntityScript
     private float scale = 1;
     public float spriteScale {
         get => scale;
-        set { if (!float.IsFinite(value) || value < 0.05f || value > 8) throw new ArgumentOutOfRangeException(nameof(value), "Use a scale from 0.05 through 8."); scale = value; }
+        set { if (!float.IsFinite(value) || value < 0.05f || value > 8) throw new ArgumentOutOfRangeException(nameof(value), "Use a scale from 0.05 through 8."); scale = value; bodyScale = value; }
     }
     private float bodyScale = 1;
     public float physicsScale {
