@@ -2069,3 +2069,15 @@ Scaled masks are nearest-neighbor pixel masks, rounded up to whole pixels, at mo
 with an error. Existing convex-mask physics approximation remains. Visual path
 rotation still does not rotate collision masks. Scaling does not enable physics;
 choose Static or Dynamic in the Entity settings if a physics body is required.
+
+Simple instance size — Scale
+Scale(double size) -> void
+Preferred simple size command. Resizes this instance's picture, collision mask
+and physics shape together. 1 = normal, 0.5 = half, 0.1 = one tenth, 2 = double.
+Example in Entity On Spawn: this.Scale(0.1);
+Random size example: this.Scale(RandomRange(50, 150) / 100.0);
+Decimal literals work without an f suffix. Accepts finite sizes from 0.05 to 8;
+invalid values throw before changing either size. Same timing, pixel-mask limits
+and physics behavior as spriteScale. Existing spriteScale, physicsScale and
+spriteSetScale remain compatible. Repeated calls set an absolute multiplier
+relative to the original asset, not a multiplier of the previous size.

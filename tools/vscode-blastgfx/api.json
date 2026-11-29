@@ -1613,6 +1613,11 @@
       "name": "spriteSetScale",
       "parameters": "float scale",
       "help": "Resize sprite, collision mask and physics shape together. 1 = normal, 0.5 = half. Range 0.05\u20138."
+    },
+    {
+      "name": "Scale",
+      "parameters": "double size",
+      "help": "Resize this instance, including sprite, collision mask and physics body. 1 = normal, 0.1 = one tenth. Accepts decimal literals; range 0.05\u20138."
     }
   ],
   "properties": {

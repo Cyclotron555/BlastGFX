@@ -11,6 +11,12 @@ public abstract partial class EntityScript
         get => bodyScale;
         set { if (!float.IsFinite(value) || value < 0.05f || value > 8) throw new ArgumentOutOfRangeException(nameof(value), "Use a physics scale from 0.05 through 8."); bodyScale = value; }
     }
+    public void Scale(double size)
+    {
+        if (!double.IsFinite(size) || size < 0.05 || size > 8)
+            throw new ArgumentOutOfRangeException(nameof(size), "Use a scale from 0.05 through 8.");
+        spriteScale = (float)size;
+    }
     public void spriteSetScale(float scale) => spriteScale = scale;
     private float drawDepth;
     public float entityDepth {get=>drawDepth;set {if(!float.IsFinite(value))throw new ArgumentOutOfRangeException(nameof(value));drawDepth=value;}}

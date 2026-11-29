@@ -12,6 +12,9 @@ static class Checks
         scaleProbe.spriteSetScale(1.5f); Check(scaleProbe.spriteScale==1.5f && scaleProbe.physicsScale==1.5f,"sprite scale automatically updates physics");
         scaleProbe.physicsScale=.5f; Check(scaleProbe.spriteScale==1.5f && scaleProbe.physicsScale==.5f,"explicit physics override remains available");
         scaleProbe.spriteScale=.75f;Check(scaleProbe.spriteScale==.75f&&scaleProbe.physicsScale==.75f,"sprite assignment resynchronizes physics after override");
+        scaleProbe.Scale(0.1);Check(Math.Abs(scaleProbe.spriteScale-0.1f)<.00001f&&scaleProbe.physicsScale==scaleProbe.spriteScale,"simple Scale accepts decimal literals and synchronizes physics");
+        bool invalidSimpleScale=false;try{scaleProbe.Scale(double.NaN);}catch(ArgumentOutOfRangeException){invalidSimpleScale=true;}Check(invalidSimpleScale,"Scale rejects invalid sizes");
+        scaleProbe.Scale(.75);
         foreach(var bad in new[]{float.NaN,float.PositiveInfinity,0,-1,.01f,9}) {
             bool visualRejected=false,physicsRejected=false;
             try{scaleProbe.spriteScale=bad;}catch(ArgumentOutOfRangeException){visualRejected=true;}
