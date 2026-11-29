@@ -12,7 +12,7 @@ int main(int argc,char **argv) {
     g_assert_no_error(error); g_assert_true(has_script); g_assert_cmpuint(spawns->len,==,1);
     Spawn *player=g_ptr_array_index(spawns,0); g_assert_true(player->scripted);
     near(player->x,100); near(player->y,250);
-    g_assert_true(script_frame(spawns,.1,FALSE," D:79:1",&error)); near(player->x,120);g_assert_true(player->has_sprite_alpha);near(player->sprite_alpha,1);near(player->sprite_scale,1);near(player->physics_scale,1);g_assert_true(player->has_animation_speed);near(player->animation_speed,1);
+    g_assert_true(script_frame(spawns,.1,FALSE," D:79:1",&error)); near(player->x,120);g_assert_true(player->has_sprite_alpha);near(player->sprite_alpha,1);near(player->sprite_scale,.75f);near(player->physics_scale,.75f);g_assert_true(player->has_animation_speed);near(player->animation_speed,.5f);
     g_assert_true(script_frame(spawns,.1,FALSE,"",&error)); near(player->x,140);
     g_assert_true(script_frame(spawns,.1,FALSE," U:79:1.4 D:81:1.4",&error)); near(player->x,140); near(player->y,270);
     g_assert_true(script_frame(spawns,.1,TRUE,"",&error)); near(player->y,270);

@@ -2158,3 +2158,12 @@ Non-looping animations still stop on their final frame. Values must be finite,
 nonnegative and fit a float; invalid values throw without changing the old rate.
 Negative playback/reverse is not supported. Changing an animation rate does not
 change Sprite resource settings, other instances, collision shapes or game speed.
+
+Preview runtime freshness
+Run builds saved game code and rebuilds the preview host into the same per-project
+preview folder. The game and host use matching engine libraries; build failures
+stop startup rather than falling back to an old host. After changing physics
+code, select an Entity that is actually created by the current Level.
+In BattleDroids, CollisionTest uses mask_player; l1 uses player. The updated
+sample players animate all six walk frames while airborne at 0.3 playback speed,
+then restore 1 on landing. Grounded requires Dynamic physics and solid support.

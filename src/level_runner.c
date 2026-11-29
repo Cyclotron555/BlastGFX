@@ -178,8 +178,10 @@ static gboolean level_creation_requests(const char *project,const char *name,GPt
     gchar *assembly=g_build_filename(outdir,"Game.dll",NULL), *class_name=level_class_name(name), *output=NULL;
     char *build[]={BlastGFX_DOTNET,"build",csproj,"--nologo","--output",outdir,NULL};
     gboolean ok=run_command(build,NULL,error);
+    gchar *host=g_build_filename(outdir,"LevelHost.dll",NULL);
+    if(ok){char *build_host[]={BlastGFX_DOTNET,"build",BlastGFX_HOST_PROJECT,"--nologo","--no-incremental","--output",outdir,NULL};ok=run_command(build_host,NULL,error);}
     if (ok) {
-        script_process=g_subprocess_new(G_SUBPROCESS_FLAGS_STDIN_PIPE|G_SUBPROCESS_FLAGS_STDOUT_PIPE,error,BlastGFX_DOTNET,BlastGFX_LEVEL_HOST,assembly,class_name,"--live",project,name,NULL);
+        script_process=g_subprocess_new(G_SUBPROCESS_FLAGS_STDIN_PIPE|G_SUBPROCESS_FLAGS_STDOUT_PIPE,error,BlastGFX_DOTNET,host,assembly,class_name,"--live",project,name,NULL);
         ok=script_process!=NULL; script_buffer=g_string_new(NULL);
     }
     while (ok) {
@@ -195,7 +197,7 @@ static gboolean level_creation_requests(const char *project,const char *name,GPt
         }
         Spawn *spawn=g_new0(Spawn,1); spawn->facing_override=-1;spawn->name=entity; spawn->x=(float)x; spawn->y=(float)y; spawn->scripted=!strcmp(fields[3],"1"); g_ptr_array_add(spawns,spawn); g_strfreev(fields);
     }
-    g_free(output); g_free(class_name); g_free(assembly); g_free(outdir); g_free(csproj); return ok;
+    g_free(host);g_free(output); g_free(class_name); g_free(assembly); g_free(outdir); g_free(csproj); return ok;
 }
 static GKeyFile *resource_file(const char *project,const char *group,const char *name) {
     if (!name || !*name || !strcmp(name,"None") || name[0]=='.' || strchr(name,'/') || strchr(name,'\\')) return NULL;

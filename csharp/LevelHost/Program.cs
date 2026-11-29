@@ -7,7 +7,7 @@ var output = Console.Out;
 Console.SetOut(Console.Error); // Keep game logging out of the runtime protocol.
 string Encode(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
 string ClassName(string name) => "Entity_" + string.Concat(name.EnumerateRunes().Select(r => r.Value < 128 && char.IsAsciiLetterOrDigit((char)r.Value) ? r.ToString() : $"_u{r.Value:X4}_"));
-string Number(float value) => value.ToString("R", CultureInfo.InvariantCulture);
+string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 float Parse(string value) => float.Parse(value, CultureInfo.InvariantCulture);
 try
 {

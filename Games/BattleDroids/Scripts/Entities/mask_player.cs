@@ -13,18 +13,44 @@ this.Sprite("s1", 3, 1);
     }
     public override void OnStep()
     {
-this.SpeedX = (this.KeyDown(Key.Right) ? 240 : 0) - (this.KeyDown(Key.Left) ? 240 : 0);
-if (this.Grounded && (this.KeyPressed(Key.Up) || this.KeyPressed(Key.Space))) {
-    this.SpeedY = -480;
+this.SpeedX = 0;
+
+if (KeyDown(Key.Right) || KeyDown(Key.D))
+{
+    this.SpeedX = 200;
 }
-if (this.SpeedX < 0) {
-    this.Sprite("s1", 2, 1, this.Grounded ? 6 : 1);
-} else if (this.SpeedX > 0) {
-    this.Sprite("s1", 3, 1, this.Grounded ? 6 : 1);
-} else if (this.SpriteRow == 2) {
-    this.Sprite("s1", 2, 1);
-} else {
-    this.Sprite("s1", 3, 1);
+else if (KeyDown(Key.Left) || KeyDown(Key.A))
+{
+    this.SpeedX = -200;
+}
+
+var inAir = !this.Grounded;
+if (this.Grounded && (KeyPressed(Key.Space) || KeyPressed(Key.Up)))
+{
+    this.SpeedY = -480;
+    inAir = true;
+}
+
+var row = 3;
+if (this.SpeedX < 0 || (this.SpeedX == 0 && this.SpriteRow == 2))
+{
+    row = 2;
+}
+
+var frames = 1;
+if (inAir || this.SpeedX != 0)
+{
+    frames = 6;
+}
+this.Sprite("s1", row, 1, frames);
+
+if (inAir)
+{
+    this.AnimationSpeed(0.3);
+}
+else
+{
+    this.AnimationSpeed(1);
 }
 
 

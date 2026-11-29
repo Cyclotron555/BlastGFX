@@ -1,8 +1,39 @@
-// Pixels per second; diagonal movement has the same overall speed.
-        float horizontal = (KeyDown(Key.Right) || KeyDown(Key.D) ? 1 : 0)
-                         - (KeyDown(Key.Left) || KeyDown(Key.A) ? 1 : 0);
-        float vertical = (KeyDown(Key.Down) || KeyDown(Key.S) ? 1 : 0)
-                       - (KeyDown(Key.Up) || KeyDown(Key.W) ? 1 : 0);
-        float length = MathF.Sqrt(horizontal * horizontal + vertical * vertical);
-        SpeedX = length > 0 ? horizontal / length * 200 : 0;
-        SpeedY = length > 0 ? vertical / length * 200 : 0;
+this.SpeedX = 0;
+
+if (KeyDown(Key.Right) || KeyDown(Key.D))
+{
+    this.SpeedX = 200;
+}
+else if (KeyDown(Key.Left) || KeyDown(Key.A))
+{
+    this.SpeedX = -200;
+}
+
+var inAir = !this.Grounded;
+if (this.Grounded && (KeyPressed(Key.Space) || KeyPressed(Key.Up)))
+{
+    this.SpeedY = -480;
+    inAir = true;
+}
+
+var row = 3;
+if (this.SpeedX < 0 || (this.SpeedX == 0 && this.SpriteRow == 2))
+{
+    row = 2;
+}
+
+var frames = 1;
+if (inAir || this.SpeedX != 0)
+{
+    frames = 6;
+}
+this.Sprite("s1", row, 1, frames);
+
+if (inAir)
+{
+    this.AnimationSpeed(0.3);
+}
+else
+{
+    this.AnimationSpeed(1);
+}
