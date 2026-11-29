@@ -15,11 +15,12 @@
 #include <float.h>
 
 typedef struct { SDL_Texture *texture; float width,height; char *mode,*name; } Layer;
-typedef struct { CollisionMask mask; int draggable; int collision,physics,facing,down_row,left_row,right_row,up_row,gap_y,sheet_y,sheet_h; float facing_offset; SDL_Texture *texture; int frame_w,frame_h,start_x,start_y,gap,row,first,last; double fps; gboolean loop; } Player;
-typedef struct { char *name; float x,y; gboolean scripted,destroyed; gchar *entity_request,*sprite_request,*active_sprite,*background_request,*active_background; double animation; GKeyFile *facing_settings; gchar *facing_path; float entity_depth,sprite_alpha;gboolean has_sprite_alpha;float heading,facing_heading; gboolean path_facing,has_facing; int selected_row,selected_first,selected_last,active_row,active_first,active_last; int facing_override; float old_x,old_y; b2BodyId body; Player sprite; } Spawn;
+typedef struct { CollisionMask mask,original_mask; float applied_scale; int draggable; int collision,physics,facing,down_row,left_row,right_row,up_row,gap_y,sheet_y,sheet_h; float facing_offset; SDL_Texture *texture; int frame_w,frame_h,start_x,start_y,gap,row,first,last; double fps; gboolean loop; } Player;
+typedef struct { char *name; float x,y; gboolean scripted,destroyed; gchar *entity_request,*sprite_request,*active_sprite,*background_request,*active_background; double animation; GKeyFile *facing_settings; gchar *facing_path; float sprite_scale,physics_scale;float entity_depth,sprite_alpha;gboolean has_sprite_alpha;float heading,facing_heading; gboolean path_facing,has_facing; int selected_row,selected_first,selected_last,active_row,active_first,active_last; int facing_override; float old_x,old_y; b2BodyId body; Player sprite; } Spawn;
 typedef struct {Spawn *spawn;guint index;} DrawEntry;
 static int draw_entry_compare(const void *a,const void *b){const DrawEntry *x=a,*y=b;if(x->spawn->entity_depth>y->spawn->entity_depth)return -1;if(x->spawn->entity_depth<y->spawn->entity_depth)return 1;return (x->index>y->index)-(x->index<y->index);}
-static void spawn_free(gpointer data) { Spawn *s=data; g_free(s->facing_path);if(s->facing_settings)g_key_file_unref(s->facing_settings); if(s->sprite.texture) SDL_DestroyTexture(s->sprite.texture); collision_mask_free(&s->sprite.mask); g_free(s->entity_request);g_free(s->sprite_request);g_free(s->active_sprite);g_free(s->background_request);g_free(s->active_background); g_free(s->name); g_free(s); }
+static void player_masks_free(Player *p){collision_mask_free(&p->mask);collision_mask_free(&p->original_mask);}
+static void spawn_free(gpointer data) { Spawn *s=data; g_free(s->facing_path);if(s->facing_settings)g_key_file_unref(s->facing_settings); if(s->sprite.texture) SDL_DestroyTexture(s->sprite.texture); player_masks_free(&s->sprite); g_free(s->entity_request);g_free(s->sprite_request);g_free(s->active_sprite);g_free(s->background_request);g_free(s->active_background); g_free(s->name); g_free(s); }
 /* A persistent C# host owns Entity instances; the native loop supplies input. */
 static GPtrArray *collision_query_spawns;
 static gboolean collision_query_floor;
@@ -106,7 +107,7 @@ static gboolean script_frame(GPtrArray *spawns,double dt,gboolean reset,const ch
         if (ok) { char *start=end+1; y=g_ascii_strtod(start,&end); ok=end!=start && (*end==0 || *end=='\t') && isfinite(x) && isfinite(y) && fabs(x)<1e10 && fabs(y)<1e10; }
         gchar *sprite_request=NULL,*background_request=NULL;
         if(ok && *end=='\t') {
-            gchar **names=g_strsplit(end+1,"\t",11);gsize length=0;
+            gchar **names=g_strsplit(end+1,"\t",13);gsize length=0;
             guchar *decoded=g_base64_decode(names[0],&length);sprite_request=g_strndup((char*)decoded,length);g_free(decoded);
             if(!g_utf8_validate(sprite_request,-1,NULL) || strlen(sprite_request)!=length) ok=FALSE;
             if(names[1]) {decoded=g_base64_decode(names[1],&length);background_request=g_strndup((char*)decoded,length);g_free(decoded);if(!g_utf8_validate(background_request,-1,NULL) || strlen(background_request)!=length)ok=FALSE;}
@@ -121,6 +122,8 @@ static gboolean script_frame(GPtrArray *spawns,double dt,gboolean reset,const ch
             if(g_strv_length(names)>=9){Spawn *state=g_ptr_array_index(spawns,i);gsize size;guchar *decoded_name=g_base64_decode(names[8],&size);g_free(state->entity_request);state->entity_request=g_strndup((char*)decoded_name,size);g_free(decoded_name);}
             if(g_strv_length(names)>=10){char *end_alpha;double alpha=g_ascii_strtod(names[9],&end_alpha);if(end_alpha==names[9]||*end_alpha||!isfinite(alpha)||alpha<0||alpha>1)ok=FALSE;else{Spawn *state=g_ptr_array_index(spawns,i);state->sprite_alpha=(float)alpha;state->has_sprite_alpha=TRUE;}}
             if(g_strv_length(names)>=11){char *end_depth;double depth=g_ascii_strtod(names[10],&end_depth);if(end_depth==names[10]||*end_depth||!isfinite(depth)||fabs(depth)>FLT_MAX)ok=FALSE;else{Spawn *state=g_ptr_array_index(spawns,i);state->entity_depth=(float)depth;}}
+            if(g_strv_length(names)>=12){char *end_scale;double scale=g_ascii_strtod(names[11],&end_scale);if(end_scale==names[11]||*end_scale||!isfinite(scale)||scale<.05||scale>8)ok=FALSE;else{Spawn *state=g_ptr_array_index(spawns,i);state->sprite_scale=(float)scale;}}
+            if(g_strv_length(names)>=13){char *end_scale;double scale=g_ascii_strtod(names[12],&end_scale);if(end_scale==names[12]||*end_scale||!isfinite(scale)||scale<.05||scale>8)ok=FALSE;else{Spawn *state=g_ptr_array_index(spawns,i);state->physics_scale=(float)scale;}}
             g_strfreev(names);
         }
         g_free(line);
@@ -265,7 +268,7 @@ static Player load_player(SDL_Renderer *renderer,const char *project,const char 
 static void apply_entity_change(SDL_Renderer *renderer,const char *project,b2WorldId world,Spawn *s){
     if(!s->entity_request||!strcmp(s->entity_request,s->name))return;
     Player next=load_player(renderer,project,s->entity_request);b2Vec2 velocity={0};if(B2_IS_NON_NULL(s->body)){velocity=b2Body_GetLinearVelocity(s->body);b2DestroyBody(s->body);s->body=b2_nullBodyId;}
-    if(s->sprite.texture)SDL_DestroyTexture(s->sprite.texture);collision_mask_free(&s->sprite.mask);s->sprite=next;g_free(s->name);s->name=g_strdup(s->entity_request);g_clear_pointer(&s->active_sprite,g_free);s->active_row=s->active_first=s->active_last=0;s->animation=0;s->has_facing=FALSE;
+    if(s->sprite.texture)SDL_DestroyTexture(s->sprite.texture);player_masks_free(&s->sprite);s->sprite=next;g_free(s->name);s->name=g_strdup(s->entity_request);g_clear_pointer(&s->active_sprite,g_free);s->active_row=s->active_first=s->active_last=0;s->animation=0;s->has_facing=FALSE;
     if(next.physics && next.mask.bits&&next.mask.right>next.mask.left){b2BodyDef bd=b2DefaultBodyDef();bd.type=next.physics==2?b2_dynamicBody:b2_staticBody;bd.fixedRotation=true;bd.isBullet=next.physics==2;bd.position=(b2Vec2){s->x/100,s->y/100};bd.linearVelocity=velocity;s->body=b2CreateBody(world,&bd);b2Polygon polygon=mask_physics_polygon(&next.mask);b2ShapeDef sd=b2DefaultShapeDef();sd.isSensor=next.collision==2;b2CreatePolygonShape(s->body,&sd,&polygon);}
 }
 static void apply_sprite_change(SDL_Renderer *renderer,const char *project,b2WorldId world,Spawn *s) {
@@ -274,7 +277,7 @@ static void apply_sprite_change(SDL_Renderer *renderer,const char *project,b2Wor
     s->active_row=s->selected_row;s->active_first=s->selected_first;s->active_last=s->selected_last;
     Player next=load_player_sprite_selected(renderer,project,s->name,s->sprite_request,s->selected_row,s->selected_first,s->selected_last);
     if(!next.texture) {collision_mask_free(&next.mask);fprintf(stderr,"Sprite: unavailable Sprite resource '%s'\n",s->sprite_request);return;}
-    if(s->sprite.texture)SDL_DestroyTexture(s->sprite.texture);collision_mask_free(&s->sprite.mask);s->sprite=next;s->animation=0;
+    if(s->sprite.texture)SDL_DestroyTexture(s->sprite.texture);player_masks_free(&s->sprite);s->sprite=next;s->animation=0;
     if(B2_IS_NON_NULL(s->body)) {
         b2Vec2 velocity=b2Body_GetLinearVelocity(s->body);b2DestroyBody(s->body);s->body=b2_nullBodyId;
         if(next.mask.bits && next.mask.right>next.mask.left) {
@@ -282,6 +285,20 @@ static void apply_sprite_change(SDL_Renderer *renderer,const char *project,b2Wor
             s->body=b2CreateBody(world,&bd);b2Polygon polygon=mask_physics_polygon(&next.mask);b2ShapeDef sd=b2DefaultShapeDef();sd.isSensor=next.collision==2;b2CreatePolygonShape(s->body,&sd,&polygon);
         }
     }
+}
+static gboolean apply_sprite_scale(b2WorldId world,Spawn *s){
+ (void)world;Player *p=&s->sprite;float scale=s->physics_scale>0?s->physics_scale:1;
+ if(p->applied_scale==scale)return TRUE;
+ if(scale==1&&!p->original_mask.bits){p->applied_scale=1;return TRUE;}
+ if(!p->mask.bits){p->applied_scale=scale;return TRUE;}
+ const CollisionMask *source=p->original_mask.bits?&p->original_mask:&p->mask;
+ CollisionMask next=collision_mask_scaled(source,scale);if(!next.bits)return FALSE;
+ if(!p->original_mask.bits){p->original_mask=p->mask;p->mask=(CollisionMask){0};}else collision_mask_free(&p->mask);
+ p->mask=next;p->applied_scale=scale;
+ if(B2_IS_NON_NULL(s->body)){
+ b2Vec2 velocity=b2Body_GetLinearVelocity(s->body);int count=b2Body_GetShapeCount(s->body);b2ShapeId *shapes=g_new(b2ShapeId,count);count=b2Body_GetShapes(s->body,shapes,count);for(int i=0;i<count;i++)b2DestroyShape(shapes[i],true);g_free(shapes);
+ if(next.right>next.left){b2Polygon polygon=mask_physics_polygon(&next);b2ShapeDef sd=b2DefaultShapeDef();sd.isSensor=p->collision==2;b2CreatePolygonShape(s->body,&sd,&polygon);}b2Body_SetLinearVelocity(s->body,velocity);}
+ return TRUE;
 }
 static void apply_background_change(SDL_Renderer *renderer,const char *project,Spawn *s,Layer **layers,int *loaded) {
     if(!s->background_request || !*s->background_request || g_strcmp0(s->background_request,s->active_background)==0) return;
@@ -482,6 +499,9 @@ int main(int argc,char **argv) {
         g_string_free(key_events,TRUE);
         if(script_game_end)break;
         if(script_level_speed>=0)settings.fps=script_level_speed;
+        gboolean scales_ok=TRUE;
+        for(guint i=0;i<spawns->len;i++){Spawn *s=g_ptr_array_index(spawns,i);if(s->destroyed)continue;apply_entity_change(renderer,project,physics_world,s);apply_sprite_change(renderer,project,physics_world,s);if(!apply_sprite_scale(physics_world,s)){scales_ok=FALSE;break;}}
+        if(!scales_ok){result=fail("physicsScale: scaled collision mask exceeds 8192 pixels per axis or 16 million pixels.");break;}
         const bool *keys=SDL_GetKeyboardState(NULL);
         if (controlled && !controlled->scripted && focused) {
             int direction=(keys[SDL_SCANCODE_RIGHT] || keys[SDL_SCANCODE_D])-(keys[SDL_SCANCODE_LEFT] || keys[SDL_SCANCODE_A]);
@@ -498,7 +518,7 @@ int main(int argc,char **argv) {
         physics_accumulator+=dt;
         while(physics_accumulator>=1.0/60) { b2World_Step(physics_world,1.0f/60,4);physics_accumulator-=1.0/60; }
         for(guint i=0;i<spawns->len;i++) { Spawn *s=g_ptr_array_index(spawns,i);if(B2_IS_NON_NULL(s->body)) {b2Vec2 p=b2Body_GetPosition(s->body);s->x=p.x*100;s->y=p.y*100;} }
-        for(guint i=0;i<spawns->len;i++) {Spawn *s=g_ptr_array_index(spawns,i);if(s->destroyed)continue;apply_entity_change(renderer,project,physics_world,s);apply_sprite_change(renderer,project,physics_world,s);apply_background_change(renderer,project,s,&layers,&loaded);if(s->path_facing){s->facing_heading=s->heading;s->has_facing=TRUE;}s->animation+=dt;}
+        for(guint i=0;i<spawns->len;i++) {Spawn *s=g_ptr_array_index(spawns,i);if(s->destroyed)continue;apply_background_change(renderer,project,s,&layers,&loaded);if(s->path_facing){s->facing_heading=s->heading;s->has_facing=TRUE;}s->animation+=dt;}
         player_x=controlled ? controlled->x-initial_player_x : 0;
         animation+=dt;
         SDL_SetRenderLogicalPresentation(renderer,width,height,(settings.scaling==1 ? SDL_LOGICAL_PRESENTATION_STRETCH : settings.scaling==2 ? SDL_LOGICAL_PRESENTATION_INTEGER_SCALE : SDL_LOGICAL_PRESENTATION_LETTERBOX));
@@ -537,7 +557,8 @@ int main(int argc,char **argv) {
             double frame_time=spawn->animation*MAX(0.0,player.fps);
             int frame=player.loop ? (int)SDL_fmod(frame_time,frames) : (int)MIN(frame_time,frames-1);
             SDL_FRect src={(float)(player.start_x+(player.first-1+frame)*(player.frame_w+player.gap)),(float)player.start_y,(float)player.frame_w,(float)player.frame_h};
-            SDL_FRect dst={spawn->x,spawn->y,(float)player.frame_w,(float)player.frame_h};
+            float draw_scale=spawn->sprite_scale>0?spawn->sprite_scale:1;
+            SDL_FRect dst={spawn->x,spawn->y,player.frame_w*draw_scale,player.frame_h*draw_scale};
             int facing=player.facing;
             if(spawn->facing_path && *spawn->facing_path && !strchr(spawn->facing_path,'/') && !strchr(spawn->facing_path,'\\')) {
                 if(!spawn->facing_settings)spawn->facing_settings=resource_file(project,"Paths",spawn->facing_path);GKeyFile *route=spawn->facing_settings;

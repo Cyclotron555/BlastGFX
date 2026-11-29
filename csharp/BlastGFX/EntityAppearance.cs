@@ -1,6 +1,17 @@
 namespace BlastGFX;
 public abstract partial class EntityScript
 {
+    private float scale = 1;
+    public float spriteScale {
+        get => scale;
+        set { if (!float.IsFinite(value) || value < 0.05f || value > 8) throw new ArgumentOutOfRangeException(nameof(value), "Use a scale from 0.05 through 8."); scale = value; }
+    }
+    private float bodyScale = 1;
+    public float physicsScale {
+        get => bodyScale;
+        set { if (!float.IsFinite(value) || value < 0.05f || value > 8) throw new ArgumentOutOfRangeException(nameof(value), "Use a physics scale from 0.05 through 8."); bodyScale = value; }
+    }
+    public void spriteSetScale(float scale) => spriteScale = scale;
     private float drawDepth;
     public float entityDepth {get=>drawDepth;set {if(!float.IsFinite(value))throw new ArgumentOutOfRangeException(nameof(value));drawDepth=value;}}
     public float spriteAlpha {get;private set;}=1;

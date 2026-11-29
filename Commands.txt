@@ -328,3 +328,4 @@ pathRotate(string path,float angle)
 pathScale(string path,float xscale,float yscale)
 pathShift(string path,float xshift,float yshift)
 entityDepth
+spriteSetScale(float scale)

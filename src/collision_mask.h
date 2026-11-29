@@ -39,6 +39,18 @@ static CollisionMask collision_mask_build_config(GdkPixbuf *image,int ox,int oy,
         m.bits[y*width+x]=solid;if(solid){m.left=MIN(m.left,x);m.top=MIN(m.top,y);m.right=MAX(m.right,x+1);m.bottom=MAX(m.bottom,y+1);}}
     return m;
 }
+/* Always resample the original mask, never a previously scaled copy. */
+static CollisionMask collision_mask_scaled(const CollisionMask *source,float scale){
+ CollisionMask m={0};if(!source->bits||!isfinite(scale)||scale<.05f||scale>8)return m;
+ double w=ceil(source->width*(double)scale),h=ceil(source->height*(double)scale);
+ if(w<1||h<1||w>8192||h>8192||w*h>16777216)return m;
+ m.width=(int)w;m.height=(int)h;m.left=m.width;m.top=m.height;m.bits=g_malloc0((gsize)m.width*m.height);
+ for(int y=0;y<m.height;y++)for(int x=0;x<m.width;x++){
+ int sx=MIN(source->width-1,(int)floor(x/scale)),sy=MIN(source->height-1,(int)floor(y/scale));
+ if(source->bits[sy*source->width+sx]){m.bits[y*m.width+x]=1;m.left=MIN(m.left,x);m.top=MIN(m.top,y);m.right=MAX(m.right,x+1);m.bottom=MAX(m.bottom,y+1);}}
+ m.vertex_count=source->vertex_count;for(int i=0;i<m.vertex_count*2;i++)m.vertices[i]=source->vertices[i]*scale;
+ return m;
+}
 static gboolean collision_masks_overlap(const CollisionMask *a,float ax,float ay,const CollisionMask *b,float bx,float by) {
     if(!a->bits || !b->bits || !isfinite(ax) || !isfinite(ay) || !isfinite(bx) || !isfinite(by)) return FALSE;
     if(fabsf(ax)>100000000 || fabsf(ay)>100000000 || fabsf(bx)>100000000 || fabsf(by)>100000000) return FALSE;

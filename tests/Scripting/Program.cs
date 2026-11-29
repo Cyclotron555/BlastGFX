@@ -7,6 +7,17 @@ static class Checks
     static KeyTransition Up(Key key, double time) => new(key, false, time);
     public static void Main()
     {
+        var scaleProbe = new LifetimeProbe();
+        Check(scaleProbe.spriteScale==1 && scaleProbe.physicsScale==1,"default instance scales");
+        scaleProbe.spriteSetScale(1.5f); Check(scaleProbe.spriteScale==1.5f && scaleProbe.physicsScale==1,"visual scale is independent");
+        scaleProbe.physicsScale=.5f; Check(scaleProbe.spriteScale==1.5f && scaleProbe.physicsScale==.5f,"physics scale is independent");
+        foreach(var bad in new[]{float.NaN,float.PositiveInfinity,0,-1,.01f,9}) {
+            bool visualRejected=false,physicsRejected=false;
+            try{scaleProbe.spriteScale=bad;}catch(ArgumentOutOfRangeException){visualRejected=true;}
+            try{scaleProbe.physicsScale=bad;}catch(ArgumentOutOfRangeException){physicsRejected=true;}
+            Check(visualRejected&&physicsRejected,"invalid scales rejected");
+        }
+
         RuntimeResources.SpriteExists=name=>name=="s1";var resourceProbe=new Probe();Check(resourceProbe.spriteExists("s1")&&!resourceProbe.spriteExists("missing")&&!resourceProbe.spriteExists("../s1")&&!resourceProbe.spriteExists(""),"sprite resource lookup excludes invalid paths");RuntimeResources.SpriteExists=null;
         RuntimeResources.Exists=(kind,name)=>name=="test";RuntimeResources.Setting=(kind,name,key)=>key=="Font"?"Sans Bold Italic 16":key=="Collision"?"Solid":key=="Sprite"?"s1":"";
         RuntimeResources.BackgroundSize=name=>(320,180);RuntimeResources.PathLookup=name=>new PathDefinition(new[]{new PathPoint(0,0),new PathPoint(3,0),new PathPoint(3,4)});

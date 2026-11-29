@@ -2027,3 +2027,44 @@ The illustrated manual explains instance setup, per-update execution order,
 keyboard transitions, velocity units and DeltaTime, local-variable scope,
 and named timers with line-by-line examples. On Spawn is the editor setup event
 (mapped internally to OnCreate), not a user-written C# constructor declaration.
+
+First-time programming introduction
+The Game Loop guide now starts with a toy-robot analogy, a 60-update picture,
+a small right-arrow example, and explanations of punctuation, yes/no conditions,
+setup versus repeated work, and velocity versus immediate distance. Sixty updates
+per second is an example rate, not a guarantee; compiling happens before play,
+not on every update. Examples are intended for Physics None without a path.
+
+Visual size — spriteScale and spriteSetScale
+spriteSetScale(float scale) -> void
+spriteScale -> float (read/write, default 1)
+Resize this instance's picture uniformly: 1 = original, 0.5 = half, 2 = double.
+Use finite values from 0.05 through 8; invalid values throw.
+Example in Entity On Spawn: this.spriteScale = 0.5f;
+Equivalent command: this.spriteSetScale(0.5f);
+Only the visual size changes. Source artwork, frame selection, animation speed
+and the instance's top-left position remain unchanged. This is not camera zoom.
+
+Physics size — physicsScale
+physicsScale -> float (read/write, default 1)
+Resize this instance's collision mask, mouse hit area and Box2D shape uniformly.
+Use finite values from 0.05 through 8. Invalid values throw. This is independent
+of spriteScale: the sprite can stay normal while its collision shape gets smaller.
+Example: this.physicsScale = 0.8f;
+For matching random strawberry sizes, write in On Spawn:
+var size = RandomRange(50, 150) / 100f;
+this.spriteScale = size;
+this.physicsScale = size;
+RandomRange includes both limits; each instance chooses 50%–150% once. The f
+keeps division fractional. Putting this in Game Loop chooses a new size every
+update instead. Use the same variable for both so the sizes match.
+Physics resampling always uses the original mask, avoiding accumulated resizing
+errors. Physics bodies keep position and velocity; mass changes with size at
+the same density. Scaling is applied after the script update, before regular
+collision resolution, physics and drawing. Synchronous collision queries in
+that same script update still see the previously applied mask.
+Scaled masks are nearest-neighbor pixel masks, rounded up to whole pixels, at most
+8192 pixels per axis and 16,777,216 pixels total. Exceeding this stops the preview
+with an error. Existing convex-mask physics approximation remains. Visual path
+rotation still does not rotate collision masks. Scaling does not enable physics;
+choose Static or Dynamic in the Entity settings if a physics body is required.

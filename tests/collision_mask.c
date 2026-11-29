@@ -7,6 +7,10 @@ int main(int argc,char **argv) {
     g_assert_true(collision_masks_overlap(&m,0,0,&m,0,0));g_assert_false(collision_masks_overlap(&m,0,0,&m,350,0));
     g_assert_false(collision_masks_overlap(&m,0,0,&m,290,290));
     b2Polygon polygon=mask_physics_polygon(&m);g_assert_cmpint(polygon.count,>=,3);g_assert_cmpint(polygon.count,<=,8);
+    CollisionMask half=collision_mask_scaled(&m,.5f),twice=collision_mask_scaled(&m,2);
+    g_assert_cmpint(half.width,==,175);g_assert_cmpint(twice.width,==,700);g_assert_true(half.bits[90*175+90]);g_assert_false(half.bits[0]);g_assert_true(twice.bits[360*700+360]);
+    CollisionMask bad=collision_mask_scaled(&m,0);g_assert_null(bad.bits);bad=collision_mask_scaled(&m,NAN);g_assert_null(bad.bits);
+    collision_mask_free(&half);collision_mask_free(&twice);
     GKeyFile *settings=g_key_file_new();g_key_file_set_string(settings,"Settings","Collision mask","Rectangle");g_key_file_set_integer(settings,"Settings","Mask left",50);g_key_file_set_integer(settings,"Settings","Mask top",60);g_key_file_set_integer(settings,"Settings","Mask right",150);g_key_file_set_integer(settings,"Settings","Mask bottom",160);
     CollisionMask custom=collision_mask_build_config(p,0,0,350,350,settings);g_assert_cmpint(custom.left,==,50);g_assert_cmpint(custom.top,==,60);g_assert_cmpint(custom.right,==,150);g_assert_cmpint(custom.bottom,==,160);g_assert_true(custom.bits[60*350+50]);g_assert_false(custom.bits[59*350+50]);collision_mask_free(&custom);
     g_key_file_set_string(settings,"Settings","Collision mask","Ellipse");custom=collision_mask_build_config(p,0,0,350,350,settings);g_assert_false(custom.bits[60*350+50]);g_assert_true(custom.bits[110*350+100]);b2Polygon custom_poly=mask_physics_polygon(&custom);g_assert_cmpint(custom_poly.count,>=,3);for(int i=0;i<custom_poly.count;i++){g_assert_cmpfloat(custom_poly.vertices[i].x,>=,.5f);g_assert_cmpfloat(custom_poly.vertices[i].x,<=,1.5f);}collision_mask_free(&custom);

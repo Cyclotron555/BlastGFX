@@ -124,7 +124,7 @@ try
         runtime.Tick(Parse(parts[1]), transitions, parts[2] == "1",new MouseFrame(mouseX,mouseY,mouseTransitions,wheelX,wheelY),pads,padTransitions);
         output.WriteLine($"STATE {instances.Count}");
         foreach (var (spawn, script) in instances)
-            output.WriteLine($"{Number(script?.X ?? spawn.X)}\t{Number(script?.Y ?? spawn.Y)}\t{Encode(script?.CurrentSprite ?? "")}\t{Encode(script?.Background ?? "")}\t{Number(script?.Direction ?? 0)}\t{(script?.PathRunning == true || script?.PathFinished == true ? 1 : 0)}\t{(script?.PathFacing is {} facing ? (int)facing : -1)}\t{Encode(script?.PathFacingResource ?? "")}\t{script?.SpriteRow ?? 0}:{script?.SpriteFirstColumn ?? 0}:{script?.SpriteLastColumn ?? 0}\t{(script?.isDestroyed==true?1:0)}\t{Encode(script?.EntityName ?? spawn.Entity)}\t{Number(script?.spriteAlpha ?? 1)}\t{Number(script?.entityDepth ?? 0)}");
+            output.WriteLine($"{Number(script?.X ?? spawn.X)}\t{Number(script?.Y ?? spawn.Y)}\t{Encode(script?.CurrentSprite ?? "")}\t{Encode(script?.Background ?? "")}\t{Number(script?.Direction ?? 0)}\t{(script?.PathRunning == true || script?.PathFinished == true ? 1 : 0)}\t{(script?.PathFacing is {} facing ? (int)facing : -1)}\t{Encode(script?.PathFacingResource ?? "")}\t{script?.SpriteRow ?? 0}:{script?.SpriteFirstColumn ?? 0}:{script?.SpriteLastColumn ?? 0}\t{(script?.isDestroyed==true?1:0)}\t{Encode(script?.EntityName ?? spawn.Entity)}\t{Number(script?.spriteAlpha ?? 1)}\t{Number(script?.entityDepth ?? 0)}\t{Number(script?.spriteScale ?? 1)}\t{Number(script?.physicsScale ?? 1)}");
         output.WriteLine($"CLOCK {RuntimeClock.LevelSpeed}");
         output.WriteLine($"END {(RuntimeClock.Ended?1:0)}");
         output.WriteLine("READY"); output.Flush();

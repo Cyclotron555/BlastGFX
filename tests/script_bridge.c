@@ -12,7 +12,7 @@ int main(int argc,char **argv) {
     g_assert_no_error(error); g_assert_true(has_script); g_assert_cmpuint(spawns->len,==,1);
     Spawn *player=g_ptr_array_index(spawns,0); g_assert_true(player->scripted);
     near(player->x,100); near(player->y,250);
-    g_assert_true(script_frame(spawns,.1,FALSE," D:79:1",&error)); near(player->x,120);g_assert_true(player->has_sprite_alpha);near(player->sprite_alpha,1);
+    g_assert_true(script_frame(spawns,.1,FALSE," D:79:1",&error)); near(player->x,120);g_assert_true(player->has_sprite_alpha);near(player->sprite_alpha,1);near(player->sprite_scale,1);near(player->physics_scale,1);
     g_assert_true(script_frame(spawns,.1,FALSE,"",&error)); near(player->x,140);
     g_assert_true(script_frame(spawns,.1,FALSE," U:79:1.4 D:81:1.4",&error)); near(player->x,140); near(player->y,270);
     g_assert_true(script_frame(spawns,.1,TRUE,"",&error)); near(player->y,270);
@@ -51,6 +51,15 @@ int main(int argc,char **argv) {
     g_assert_true(display_mode_matches(&mock,1920,1080,59.94,32));g_assert_false(display_mode_matches(&mock,1920,1080,60,32));g_assert_false(display_mode_matches(&mock,1920,1080,59.94,16));
     reply=display_answer("DISPLAY width nan 0 0 0");g_assert_cmpstr(reply,==,"DISPLAY ERROR\n");g_free(reply);
     SDL_DestroyWindow(test_window);display_window=NULL;SDL_Quit();
+    GdkPixbuf *scale_pixels=gdk_pixbuf_new(GDK_COLORSPACE_RGB,TRUE,8,10,10);gdk_pixbuf_fill(scale_pixels,0xffffffff);
+    b2WorldDef scaled_world_def=b2DefaultWorldDef();scaled_world_def.gravity=(b2Vec2){0,0};b2WorldId scaled_world=b2CreateWorld(&scaled_world_def);
+    Spawn scaled={0};scaled.sprite.mask=collision_mask_build(scale_pixels,0,0,10,10,FALSE);scaled.sprite.physics=2;scaled.sprite_scale=2;scaled.physics_scale=1;
+    b2BodyDef bd=b2DefaultBodyDef();bd.type=b2_dynamicBody;bd.fixedRotation=true;bd.position=(b2Vec2){2,3};bd.linearVelocity=(b2Vec2){4,5};scaled.body=b2CreateBody(scaled_world,&bd);b2ShapeDef sd=b2DefaultShapeDef();b2Polygon poly=mask_physics_polygon(&scaled.sprite.mask);b2CreatePolygonShape(scaled.body,&sd,&poly);float original_mass=b2Body_GetMass(scaled.body);
+    g_assert_true(apply_sprite_scale(scaled_world,&scaled));g_assert_cmpint(scaled.sprite.mask.width,==,10);
+    scaled.physics_scale=2;g_assert_true(apply_sprite_scale(scaled_world,&scaled));g_assert_cmpint(scaled.sprite.mask.width,==,20);near(b2Body_GetMass(scaled.body),original_mass*4);near(b2Body_GetPosition(scaled.body).x,2);near(b2Body_GetLinearVelocity(scaled.body).x,4);near(b2Body_GetLinearVelocity(scaled.body).y,5);
+    scaled.physics_scale=.5f;g_assert_true(apply_sprite_scale(scaled_world,&scaled));g_assert_cmpint(scaled.sprite.mask.width,==,5);near(b2Body_GetMass(scaled.body),original_mass*.25f);
+    scaled.physics_scale=1;g_assert_true(apply_sprite_scale(scaled_world,&scaled));g_assert_cmpint(scaled.sprite.mask.width,==,10);g_assert_cmpmem(scaled.sprite.mask.bits,100,scaled.sprite.original_mask.bits,100);
+    player_masks_free(&scaled.sprite);b2DestroyWorld(scaled_world);g_object_unref(scale_pixels);
     puts("PASS: native/C# startup, live movement, key release, focus reset and shutdown");
     return 0;
 }

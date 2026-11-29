@@ -1608,6 +1608,11 @@
       "parameters": "string path,float xshift,float yshift",
       "scope": "math",
       "help": "Edit an in-memory path. Saved files and instances already traveling are unchanged. Control-point indices start at 0; speed is a percentage."
+    },
+    {
+      "name": "spriteSetScale",
+      "parameters": "float scale",
+      "help": "Resize this instance visually. 1 = normal, 0.5 = half. Range 0.05\u20138. Set physicsScale separately to resize collisions."
     }
   ],
   "properties": {
@@ -1644,7 +1649,9 @@
     "mouseWheelX": "Signed horizontal scroll delta this frame; positive right, negative left.",
     "mouseWheelY": "Same vertical scroll delta as mouseWheel.",
     "spriteAlpha": "Current entity sprite opacity, 0\u20131 (read-only; use spriteSetAlpha).",
-    "entityDepth": "Draw order: larger behind, smaller in front. Default 0; equal values keep creation order. Does not affect physics."
+    "entityDepth": "Draw order: larger behind, smaller in front. Default 0; equal values keep creation order. Does not affect physics.",
+    "spriteScale": "Uniform visual sprite scale, 0.05\u20138. Default 1. Does not change collisions; use physicsScale separately.",
+    "physicsScale": "Uniform collision-mask and physics-body scale, 0.05\u20138. Default 1. Independent of spriteScale."
   },
   "keys": [
     "Unknown",
